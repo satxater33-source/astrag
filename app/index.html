@@ -90,7 +90,8 @@ s{color:var(--soft)}
 .btn.round{width:50px;padding:0;flex:none}
 .btn[disabled]{opacity:.45;cursor:default}
 .ul{display:inline-flex;align-items:center;min-height:44px;font:500 14px/20px var(--font)}
-.ul>span{padding-bottom:1px;border-bottom:1px solid currentColor;border-bottom-color:color-mix(in srgb,currentColor 45%,transparent)}
+.ul>span{font-weight:600}
+a.ul>span::after{content:'\203A';margin-left:5px;font-weight:500;opacity:.55}
 .chips{display:flex;flex-wrap:wrap;gap:0 8px}
 .chip{height:46px;display:flex;align-items:center;flex:none}
 .chip>span{height:38px;min-width:46px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 16px;border-radius:999px;font:500 14px/1 var(--font);white-space:nowrap}
@@ -484,6 +485,35 @@ a.item{padding:10px 0}
 .dot.wait{background:#C98A00}
 .won{gap:2px;text-decoration:none;color:inherit}
 .won .price{margin:4px 0 2px}
+
+/* 16 Dec, second pass: the money path. Contact at the first save, what changed first, one tap to the store. */
+.fbar.now{margin-top:10px}
+.fbar.now .chip>span{font-weight:600}
+.feature.hero{margin-top:14px}
+.hero-save{align-self:flex-start;margin-top:6px;height:28px;padding:0 12px;border-radius:14px;display:inline-flex;align-items:center;background:var(--good);color:#fff;font:600 13px/1 var(--font)}
+.tune{margin-top:24px}
+.tune .olist,.tune .ogrid{margin-top:12px}
+.tune .chips{margin-top:6px}
+.capwrap{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:flex-end}
+.capdim{position:absolute;inset:0;background:rgba(17,19,28,.3);border:0;border-radius:0}
+.capsheet{position:relative;margin:0 12px calc(12px + env(safe-area-inset-bottom,0px));padding:22px 18px 8px;border-radius:32px;display:flex;flex-direction:column;background:rgba(255,255,255,.92);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--glass-hi),var(--rim),var(--lift);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.capsheet .field{background:rgba(255,255,255,.8)}
+.tags .tag.good{background:var(--good);color:#fff;border-color:transparent;font-weight:600}
+.proof{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.proof li{display:flex;align-items:baseline;gap:8px;color:var(--soft)}
+.proof li::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;flex:none;transform:translateY(-3px)}
+.foot .btn.rib{padding:0 14px}
+button.offer{width:100%;text-align:left;font:inherit;color:inherit}
+.fold{margin-top:26px}
+.fold summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary .title{font-size:20px;line-height:26px}
+.fold summary svg{transition:transform .15s ease-out}
+.fold[open] summary svg{transform:rotate(90deg)}
+.fold .facts{margin-top:10px}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
+.cgrid .btile .pic{height:auto;aspect-ratio:1/1}
+.item>button.xbtn{color:var(--faint)}
 </style>
 </head>
 <body>
@@ -754,7 +784,7 @@ function seedTrade(t0) {
   ];
   return T;
 }
-function seedShopper() { return { v: 1, on: false, see: 'all', shoe: 42, cloth: 'M', follow: ['Orrery'], alertsOn: true, rule: 'ten', saved: [], alerts: [], bag: [], hide: [], bought: [], pend: null, an: 1 }; }
+function seedShopper() { return { v: 1, on: false, see: 'all', shoe: 42, cloth: 'M', follow: ['Orrery'], alertsOn: true, rule: 'ten', saved: [], alerts: [], bag: [], hide: [], bought: [], pend: null, an: 1, sized: false }; }
 function pad4(n) { return ('000' + n).slice(-4); }
 
 /* ---------- reading the world ---------- */
@@ -1300,7 +1330,7 @@ function toastHtml() { return UI.toast ? '<div class="toast" role="status">' + e
 const NOTABS = /^(piece|checkout|bag|go|shop|back$|noted|norush|paid|lists|alert-|help-)/;
 function screen(top, body, foot, cls, p) {
   const f = foot || (NOTABS.test(UI.route) ? '' : tabs(UI.v.tab || 'home')), at = p || null, kind = f.indexOf('class="tabs"') >= 0 ? ' with-tabs' : f.indexOf('class="foot"') >= 0 ? ' with-foot' : '';
-  return '<div class="screen ' + (cls || '') + kind + '"' + (at ? ' style="' + lit(at) + '"' : '') + '>' + top + '<div class="scroll" data-keep="' + esc(UI.route) + '">' + body + '</div>' + f + toastHtml() + '</div>';
+  return '<div class="screen ' + (cls || '') + kind + '"' + (at ? ' style="' + lit(at) + '"' : '') + '>' + top + '<div class="scroll" data-keep="' + esc(UI.route) + '">' + body + '</div>' + f + toastHtml() + capHtml() + '</div>';
 }
 function say(text) { UI.toast = text; clearTimeout(UI.toastT); UI.toastT = setTimeout(function () { UI.toast = ''; const t = $('.toast'); if (t) t.remove(); }, 3600); }
 const savedOf = function (pid) { return D().U.saved.filter(function (x) { return x.p === pid; })[0] || null; };
@@ -1328,7 +1358,7 @@ function vStores(pid) {
   const list = rows.map(function (r) {
     const s = r.s, facts = (r.direct && PAY_IN_APP) ? 'Buy here, in the app, ' + s.ret + '-day returns' : s.own ? 'The brand’s own store, ' + s.ret + '-day returns' : r.used ? 'Pre-owned, checked by hand, ' + s.ret + '-day returns' : (s.del ? usd(r.price) + ' + $' + s.del + ' delivery' : 'Free delivery') + ', ' + s.ret + '-day returns' + (s.from !== 'US' ? ', from the ' + s.from : '');
     const inner = '<span class="l">' + (r === b.rib ? '<span class="rlab">' + star(10) + 'Blue ribbon</span>' : '') + '<span class="b" style="font-size:15px;line-height:20px">' + esc(r.name) + '</span><span class="fine">' + esc(facts) + '</span></span><span class="r"><span class="b num">' + usd(r.total) + '</span><span class="fine">' + (!r.has ? 'no ' + esc(z) : (r.direct && PAY_IN_APP) ? 'Buy now' : 'Shop at store') + '</span></span>';
-    const cl = 'offer' + (r === b.rib ? ' rib' : ''); return !r.has ? '<div class="offer off">' + inner + '</div>' : (r.direct && PAY_IN_APP) ? '<button type="button" class="' + cl + '" data-a="bagAdd" data-v="' + pid + '">' + inner + '</button>' : '<a class="' + cl + '" href="#go-' + pid + '-' + r.sid + '">' + inner + '</a>';
+    const cl = 'offer' + (r === b.rib ? ' rib' : ''); return !r.has ? '<div class="offer off">' + inner + '</div>' : (r.direct && PAY_IN_APP) ? '<button type="button" class="' + cl + '" data-a="bagAdd" data-v="' + pid + '">' + inner + '</button>' : '<button type="button" class="' + cl + '" data-a="leave" data-v="' + pid + '" data-s="' + r.sid + '">' + inner + '</button>';
   }).join('');
   return screen(bar(lnk('piece-' + pid, 'Back'), '', barT('Compare prices')), '<div class="pad"><p class="sub">' + esc(p.brand + ' ' + p.name.toLowerCase()) + '</p><div class="chips" style="margin-top:12px">' +
     (p.sizing === 'one' ? '' : chip('In size ' + z, 'flt', 'oSize', v.oSize)) + chip('New only', 'flt', 'oNew', v.oNew) + chip('Ships from US', 'flt', 'oUS', v.oUS) + '</div>' +
@@ -1364,8 +1394,8 @@ function vAfter(kind) {
   const k = UI.v.last, p = k && PIECE[k.p]; if (!p) return lost('All settled.');
   const name = STORE[k.s].own ? p.brand : STORE[k.s].name, lab = '<span class="lab soft">' + esc(p.name + (p.sizing === 'one' ? '' : ', ' + k.z)) + '</span>';
   return screen(bar('<span class="gap"></span>'), '<div class="pad">' + lab + (kind === 'noted'
-    ? '<h1 class="disp" style="margin-top:4px">Noted.</h1><p style="margin:8px 0 0">Alerts for this piece are off. ' + esc(name) + ' will email your tracking. If anything goes wrong, tell us from the order and we chase them.</p>' + wonHtml(k.p) + '<a class="btn rib push" href="#orders">See your orders</a><a class="btn line" style="margin-top:8px" href="#home">Back to home</a>'
-    : '<h1 class="disp" style="margin-top:4px">No rush.</h1><p style="margin:8px 0 24px">It’s saved. We keep watching every store and tell you once if the ribbon moves.</p><a class="btn line push" href="#saved">Open your wishlist</a>') + '</div>');
+    ? '<h1 class="disp" style="margin-top:4px">Order saved.</h1><p style="margin:8px 0 0">Alerts for this piece are off. ' + esc(name) + ' will email your tracking. If anything goes wrong, tell us from the order and we chase them.</p>' + wonHtml(k.p) + moreFromBrands(p) + '<a class="btn rib push" href="#home">Keep shopping</a><a class="btn line" style="margin-top:8px" href="#orders">See your orders</a>'
+    : '<h1 class="disp" style="margin-top:4px">No rush.</h1><p style="margin:8px 0 24px">It’s saved. We keep watching every store and tell you when the price moves.</p><a class="btn line push" href="#saved">Open your wishlist</a>') + '</div>');
 }
 
 /* ---------- bag and paying in the app ---------- */
@@ -1386,7 +1416,7 @@ function vAlerts() {
     const inner = '<span class="txt" style="flex:1"><span class="lab ' + (a.read ? 'soft' : 'rlab') + '">' + (a.read ? '' : star(9)) + kinds[a.kind] + '</span><span class="small">' + esc(text) + '</span><span class="fine soft">' + dayWord(a.t) + '</span></span>';
     return '<div class="item"><a href="#' + (a.kind === 'note' ? (a.o ? 'order-' + esc(a.o) : 'alerts') : 'alert-' + a.id) + '"' + (a.kind === 'note' ? ' data-a="readNote" data-v="' + a.id + '"' : '') + '>' + inner + '</a></div>';
   }).join('');
-  return screen(bar(lnk(UI.v.from === 'alerts' ? 'home' : UI.v.from, 'Back'), '', barT('Alerts')), '<div class="pad">' + (rows ? '<div class="group" style="margin-top:16px">' + rows + '</div>' : '<div class="plate" style="margin-top:12px;gap:6px"><p class="title">No alerts yet</p><p class="small">Save a piece and we tell you once when its price drops or its size returns.</p><a class="btn line" href="#saved">Open your wishlist</a></div>') + '</div>');
+  return screen(bar(lnk(UI.v.from === 'alerts' ? 'home' : UI.v.from, 'Back'), '', barT('Alerts')), '<div class="pad">' + (rows ? '<div class="group" style="margin-top:16px">' + rows + '</div>' : '<div class="plate" style="margin-top:12px;gap:6px"><p class="title">No alerts yet</p><p class="small">Save a piece and you hear the moment its price drops or your size returns.</p></div>' + startPicks('Price drops you can catch now', true)) + '</div>');
 }
 function vAlert(id) {
   const d = D(), a = d.U.alerts.filter(function (x) { return x.id === id; })[0], p = a && PIECE[a.p]; if (!a || !p) return lost('That alert has gone.', 'alerts');
@@ -1413,7 +1443,7 @@ function vSubOld(name) {
   }
   const mine = d.T.orders.filter(function (o) { return o.who === 'you'; });
   const list = function (to) { return mine.map(function (o) { const p = PIECE[o.items[0].p]; return '<div class="item"><a href="#' + to + '-' + esc(o.id) + '"><span class="pic"' + (p ? ' style="' + lit(p) + '"' : '') + '>' + (p ? pic(p, 62) : '') + '</span><span class="txt"><span class="lab">Order ' + esc(o.id) + '</span><span class="b" style="font-size:15px;line-height:20px">' + esc(itemsWord(o)) + '</span><span class="fine">' + usd(o.tot) + ' at ' + esc(STORE[o.s] ? STORE[o.s].name : 'a store') + '</span><span class="fine b">' + esc(STATE_WORD[o.st] || o.st) + '</span></span></a></div>'; }).join(''); };
-  if (name === 'orders') return sub(mine.length ? 'Your orders.' : 'No orders yet.', 'Orders', mine.length ? '<div class="group" style="margin-top:16px">' + list('order') + '</div>' : '<p style="margin-top:8px">Buy at a store or in the app and it shows here.</p>');
+  if (name === 'orders') return sub(mine.length ? 'Your orders.' : 'No orders yet.', 'Orders', mine.length ? '<div class="group" style="margin-top:16px">' + list('order') + '</div>' : '<p style="margin-top:8px">When you buy at a store, the order and what you kept under full price show here.</p><a class="btn line" style="margin-top:16px" href="#list-sale">See price drops</a>');
   return sub('We chase the store.', 'Help', mine.length ? '<p style="margin-top:8px">Pick the order. We ask the store and come back to you.</p><div class="group" style="margin-top:16px">' + list('help') + '</div>' : '<p style="margin-top:8px">When you have an order, this is where you ask for help with it.</p>');
 }
 function vOrder(oid) {
@@ -1437,11 +1467,11 @@ function vBest() {
   const d = D(), now = NOW(), tab = UI.v.showTab, order = showOrder(d, now);
   let rows;
   if (tab === 'pieces') rows = order.slice(0, 10).map(function (p, i) {
-    return '<a class="item" href="#piece-' + p.id + '" style="gap:12px;min-height:88px"><span class="rank">' + (i + 1) + '</span><span class="pic" style="width:64px;height:64px;' + lit(p) + '">' + pic(p, 54) + '</span><span class="txt">' + (i === 0 ? '<span class="badge best" style="margin-bottom:2px">' + star(10) + 'Best in show</span>' : '<span class="lab">' + esc(p.brand) + '</span>') + '<span class="b" style="font-size:15px;line-height:20px">' + esc(p.name) + '</span><span class="fine">' + esc(moveWord(d.W, p.id, i)) + '</span></span></a>';
+    return '<a class="item" href="#piece-' + p.id + '" style="gap:12px;min-height:88px"><span class="rank">' + (i + 1) + '</span><span class="pic" style="width:64px;height:64px;' + lit(p) + '">' + pic(p, 54) + '</span><span class="txt">' + (i === 0 ? '<span class="badge best" style="margin-bottom:2px">' + star(10) + 'Most wanted</span>' : '<span class="lab">' + esc(p.brand) + '</span>') + '<span class="b" style="font-size:15px;line-height:20px">' + esc(p.name) + '</span><span class="fine">' + bestLine(d, p, i, now) + '</span></span></a>';
   }).join('');
   else { const by = {}; order.forEach(function (p, i) { const b = by[p.brand] || (by[p.brand] = { n: p.brand, love: 0, top: 0, first: p }); b.love += lovedOf(d.T, p.id); if (i < 10) b.top++; });
-    rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.love - a.love; }).map(function (b, i) { return '<a class="item" href="#brand-' + BRANDS.indexOf(b.n) + '" style="gap:12px;min-height:88px"><span class="rank">' + (i + 1) + '</span><span class="pic" style="width:64px;height:64px;' + lit(b.first) + '">' + pic(b.first, 54) + '</span><span class="txt">' + (i === 0 ? '<span class="badge best" style="margin-bottom:2px">' + star(10) + 'Best in show</span>' : '') + '<span class="b" style="font-size:15px;line-height:20px">' + esc(b.n) + '</span><span class="fine">' + (b.top === 0 ? 'Outside the ten' : b.top === 1 ? '1 piece in the ten' : b.top + ' pieces in the ten') + '</span></span></a>'; }).join(''); }
-  return screen(bar(lnk('home', 'Back'), '', barT('Best in show')), '<div class="pad"><p class="sub">This week, by what people saved, opened and bought.</p><div class="chips" style="margin-top:12px">' + chip('Pieces', 'showTab', 'pieces', tab === 'pieces') + chip('Brands', 'showTab', 'brands', tab === 'brands') + '</div><div class="group" style="margin-top:8px">' + rows + '</div><p class="fine soft" style="margin-top:12px">No store can pay for a place.</p></div>');
+    rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.love - a.love; }).map(function (b, i) { return '<a class="item" href="#brand-' + BRANDS.indexOf(b.n) + '" style="gap:12px;min-height:88px"><span class="rank">' + (i + 1) + '</span><span class="pic" style="width:64px;height:64px;' + lit(b.first) + '">' + pic(b.first, 54) + '</span><span class="txt">' + (i === 0 ? '<span class="badge best" style="margin-bottom:2px">' + star(10) + 'Most wanted</span>' : '') + '<span class="b" style="font-size:15px;line-height:20px">' + esc(b.n) + '</span><span class="fine">' + (b.top === 0 ? 'Outside the ten' : b.top === 1 ? '1 piece in the ten' : b.top + ' pieces in the ten') + '</span></span></a>'; }).join(''); }
+  return screen(bar(lnk('home', 'Back'), '', barT('Most wanted')), '<div class="pad"><p class="sub">This week, by what people saved, opened and bought.</p><div class="chips" style="margin-top:12px">' + chip('Pieces', 'showTab', 'pieces', tab === 'pieces') + chip('Brands', 'showTab', 'brands', tab === 'brands') + '</div><div class="group" style="margin-top:8px">' + rows + '</div></div>');
 }
 /* ---------- routing ---------- */
 /* ===== The shopper's side, in the order of the operation map: set-up, home feed, browse, listings and search. ===== */
@@ -1471,7 +1501,7 @@ const STUFF = { loafer: 'Calf leather', sneaker: 'Leather and rubber', boot: 'Le
 const stuffOf = function (p) { const n = p.name.toLowerCase(); return /suede/.test(n) ? 'Suede' : /cashmere/.test(n) ? 'Cashmere' : /canvas/.test(n) ? 'Cotton canvas' : /waxed/.test(n) ? 'Waxed cotton' : /cotton|poplin|selvedge|jean/.test(n) ? 'Cotton' : /crepe/.test(n) ? 'Crepe' : STUFF[p.shape]; };
 const daysWord = function (s) { return s.from === 'US' ? '3 to 5 working days' : '5 to 8 working days'; };
 const GUIDES = [
-  { t: 'Loafers and boots, compared honestly', s: 'The same shoe at six stores has six prices. We lined them up.', lead: 'p01', pick: function (p) { return p.shape === 'loafer' || p.shape === 'boot'; }, body: 'A good loafer is sold by the brand, by two or three stockists and by a department store, and no two of them charge the same. Add delivery and the order of the list changes again. Each pair below shows the store that comes out lowest for your size, all in.' },
+  { t: 'Loafers and boots, compared', s: 'The same shoe at six stores has six prices. We lined them up.', lead: 'p01', pick: function (p) { return p.shape === 'loafer' || p.shape === 'boot'; }, body: 'A good loafer is sold by the brand, by two or three stockists and by a department store, and no two of them charge the same. Add delivery and the order of the list changes again. Each pair below shows the store that comes out lowest for your size, all in.' },
   { t: 'Coats for the cold snap', s: 'What goes over everything until March.', lead: 'p08', pick: function (p) { return p.shape === 'coat'; }, body: 'Wool for the dry days, wax and a mac for the wet ones. Small runs are star-marked: when they sell through, they do not come back in the same cloth.' },
   { t: 'The bag report', s: 'Crescents, totes, and what people saved this month.', lead: 'p11', pick: function (p) { return p.shape === 'bag' || p.shape === 'tote'; }, body: 'The crescent shape still leads what people save. Totes are bought for work and kept for years, so the pre-owned ones are worth a look: they are checked by hand and marked plainly.' }
 ];
@@ -1481,7 +1511,7 @@ const PICKS = ['p08', 'p01', 'p11', 'p28', 'p26', 'p15', 'p03', 'p27'];
 const PAY_IN_APP = false;                     /* ASTRAG is a browsing app: every piece is bought at its store. The in-app checkout stays in the code, switched off. */
 const tagOf = function (s) { return s.direct && !PAY_IN_APP ? 'Authorised stockist' : s.tag; };
 const SWATCH = { Black: '#1c1d22', White: '#f7f7f4', Grey: '#9aa0aa', Blue: '#2e4a8f', Brown: '#8a5a34', Natural: '#d9c9ae', Green: '#5c6b3c', Red: '#8c2f3a' };
-const blankTaste = function () { return { th: [], no: [], types: [], never: [], cols: [], avoid: [], fit: '', cap: null, first: '', used: null, done: false }; };
+const blankTaste = function () { return { th: [], no: [], types: [], never: [], cols: [], avoid: [], fit: '', cap: null, first: '', used: null, done: false, ans: [] }; };
 /* key in the answers, the question, a hint, and how many may be picked (0 = exactly one) */
 const QUIZ = [['th', 'Which looks are most you?', 'Pick one or two.', 2], ['no', 'Which is not you at all?', 'Pick any, or none. Brands built only on these stay out of your feed.', 9], ['types', 'What do you wear most?', 'Pick as many as you like.', 9], ['never', 'What do you never wear?', 'Pick any, or none. These never show in your feed.', 9], ['cols', 'Which colours do you reach for?', 'Pick as many as you like.', 9], ['avoid', 'Any colour you avoid?', 'Pick any, or none.', 9], ['fit', 'How do you like the fit?', '', 0], ['cap', 'What do you spend on one piece?', '', 0], ['first', 'What matters most to you?', '', 0], ['used', 'New only, or pre-owned too?', '', 0]];
 const themeName = function (id) { const x = THEMES.filter(function (y) { return y[0] === id; })[0]; return x ? x[1] : id; };
@@ -1546,7 +1576,8 @@ function grow(U) {
   add('acct', null); add('track', null); add('push', null); add('sz', {}); add('mine', true); add('lists', []); add('ln', 1);
   add('sizeAlerts', []); add('searches', []); add('recent', []); add('seen', []); add('cur', 'USD'); add('land', 'US');
   add('mail', { stock: true, drops: true, offers: true, promos: false, newin: true, edit: false }); add('personal', true);
-  add('addr', { name: 'Sample Shopper', line: '1 Test Street', city: 'Portland', zip: '97201' }); add('promo', ''); add('taste', null);
+  add('addr', { name: 'Sample Shopper', line: '1 Test Street', city: 'Portland', zip: '97201' }); add('promo', ''); add('taste', null); add('sized', !!U.on); add('asked', false);
+  if (U.taste && U.taste.done && !U.taste.ans) U.taste.ans = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];   /* a shopper who answered the ten questions in the old set-up */
   if (U.on && U.track === null) U.on = false;        /* a shopper from the earlier build walks the new set-up once; what they saved stays */
   if (U.on && !(U.taste && U.taste.done)) { U.on = false; U.redo = true; }   /* nobody has a feed until they have picked their brands and answered the ten questions */
   if (U.on && U.see !== 'w' && U.see !== 'm') U.see = 'w';
@@ -1562,7 +1593,7 @@ const ask = function (text) { return '<button type="button" class="chip" data-a=
 function card(p, b, why) {
   const d = D(), lead = b.lead; if (!lead) return '';
   const was = wasOf(d, p, lead.total), sv = !!savedOf(p.id);
-  return '<div class="pc"><a href="#piece-' + p.id + '"><span class="pic" style="' + lit(p) + '">' + pic(p, 120) + (was ? '<span class="flag">Sale</span>' : '') + '</span><span class="fine soft">' + esc(p.brand) + '</span><span class="small b">' + esc(p.name) + '</span><span class="small">' + (was ? '<s class="soft">' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b></span><span class="fine soft">From ' + esc(lead.name) + '</span>' + stockOf(p, b) + (why ? '<span class="fine why">' + esc(why) + '</span>' : '') + '</a>' +
+  return '<div class="pc"><a href="#piece-' + p.id + '"><span class="pic" style="' + lit(p) + '">' + pic(p, 120) + (offOf(was, lead.total) >= 10 ? '<span class="flag">' + offOf(was, lead.total) + '% off</span>' : '') + '</span><span class="fine soft">' + esc(p.brand) + '</span><span class="small b">' + esc(p.name) + '</span><span class="small">' + (was ? '<s class="soft">' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b></span><span class="fine soft">From ' + esc(lead.name) + '</span>' + stockOf(p, b) + (why ? '<span class="fine why">' + esc(why) + '</span>' : '') + '</a>' +
     '<button type="button" class="heart" data-a="save" data-v="' + p.id + '" aria-pressed="' + sv + '" aria-label="' + (sv ? 'Take ' + esc(p.name) + ' off your wishlist' : 'Save ' + esc(p.name)) + '">' + ico('heart', sv) + '</button></div>';
 }
 const rail = function (list, key) { return '<div class="rail" data-keepx="' + key + '">' + list.map(function (x) { return card(x.p, x.b); }).join('') + '</div>'; };
@@ -1611,6 +1642,46 @@ function savedHtml(T) {
   return '<a class="block won" href="#orders" style="margin-top:16px"><span class="lab soft">Your savings</span>' + (all.n ? '<span class="price num">' + usd(all.sum) + '</span><span class="fine soft">Kept under full price across ' + plural(all.n, 'order') + '.</span>' : '<span class="small" style="margin-top:4px">Nothing yet. What you keep under full price adds up here.</span>') + '</a>';
 }
 
+const offOf = function (was, t) { return was ? Math.round((was - t) / was * 100) : 0; };
+/* each reason is said once in a grid; a second card with the same reason carries none */
+const whyOnce = function (U) { const seen = {}; return function (p) { const w = whyOf(U, p); if (!w || seen[w]) return ''; seen[w] = 1; return w; }; };
+/* The first save asks where a price drop should go. Until then a drop has no way to reach the shopper. */
+function capHtml() {
+  const U = D().U, v = UI.v; if (!v.cap || U.acct) return '';
+  const p = PIECE[v.cap], n = U.saved.length;
+  return '<div class="capwrap"><button type="button" class="capdim" data-a="capSkip" aria-label="Not now"></button><div class="capsheet" role="dialog" aria-label="Where do we send the drop?"><h2 class="title">Where do we send the drop?</h2><p class="small" style="margin-top:6px">' + (p ? 'We watch ' + esc(p.name.toLowerCase()) + ' at every store.' : 'We watch your ' + (n === 1 ? 'saved piece' : 'saved pieces') + ' at every store.') + ' The moment the price falls or your size returns, you hear first.</p><div class="field" style="margin-top:14px"><input id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Email address" aria-label="Email address" value="' + esc(v.capVal || '') + '"></div><button type="button" class="btn rib" style="margin-top:8px" data-a="capMail">Send me the drop</button><button type="button" class="ul" data-a="capSkip" style="align-self:center"><span>Not now</span></button></div></div>';
+}
+/* Sizes and the ten questions, one card at a time inside the feed, in place of ten set-up screens. */
+function setupCard(U) {
+  if (!U.sized) return '<section class="plate tune"><span class="lab soft">Make it yours, 1 of 11</span><p class="title" style="margin-top:2px">Your sizes</p><p class="small">Stock and prices follow your size.</p><span class="lab" style="margin-top:12px">Shoes</span><div class="chips sizes">' + SZ.shoe.map(function (z) { return chip(z, 'baseSize', z, U.shoe === z, 'sz', ' data-k="shoe"'); }).join('') + '</div><span class="lab" style="margin-top:10px">Clothes</span><div class="chips sizes">' + SZ.cloth.map(function (z) { return chip(z, 'baseSize', z, U.cloth === z, 'sz', ' data-k="cloth"'); }).join('') + '</div><button type="button" class="btn line" style="margin-top:14px" data-a="sizedOk">These are my sizes</button></section>';
+  const t = U.taste; if (!t || !t.ans) return '';
+  let i = -1; for (let k = 0; k < QUIZ.length; k++) if (t.ans.indexOf(k) < 0) { i = k; break; }
+  if (i < 0) return '';
+  const q = QUIZ[i], picked = q[3] && t[q[0]].length;
+  return '<section class="plate tune"><span class="lab soft">Sharpen your feed, ' + (i + 2) + ' of 11</span><p class="title" style="margin-top:2px">' + q[1] + '</p>' + (q[2] ? '<p class="small">' + q[2] + '</p>' : '') + quizBody(i, U) + '<button type="button" class="btn line" style="margin-top:12px" data-a="qNext" data-v="' + i + '">' + (picked ? 'Next' : i === 1 || i === 3 || i === 5 ? 'None of these' : 'Skip') + '</button></section>';
+}
+/* A grid for a screen that would otherwise be empty: the most saved pieces from the shopper's brands, or the drops on them. */
+function startPicks(title, drops) {
+  const d = D(), U = d.U, now = NOW(), ok = function (x) { return U.follow.indexOf(x.p.brand) >= 0 && !barred(U, x.p) && !savedOf(x.p.id) && x.b.lead; };
+  const saves = function (x) { return (d.T.pop[x.p.id] || [0])[0]; };
+  const fell = drops ? feedFell(d, now).filter(function (x) { return ok(x) && offOf(wasOf(d, x.p, x.b.lead.total), x.b.lead.total) >= 5; }).slice(0, 4) : [];
+  const list = fell.length ? fell : rank(d, now).filter(function (x) { return ok(x) && x.b.rib; }).sort(function (a, b) { return saves(b) - saves(a); }).slice(0, 4);
+  return list.length ? sec(fell.length ? title : 'Most saved from your brands') + '<div class="grid">' + list.map(function (x) { return card(x.p, x.b); }).join('') + '</div>' : '';
+}
+function moreFromBrands(p) {
+  const d = D(), U = d.U, list = rank(d, NOW()).filter(function (x) { return x.p.id !== p.id && x.p.shape !== p.shape && x.b.rib && !barred(U, x.p) && (x.p.brand === p.brand || U.follow.indexOf(x.p.brand) >= 0); }).slice(0, 6);
+  return list.length ? sec('More from your brands') + rail(list, 'r-with') + '<span style="height:24px;flex:none"></span>' : '';
+}
+function bestLine(d, p, i, now) {
+  const b = bestFor(d.W, d.U, p, now), lead = b.rib || b.lead, mv = moveWord(d.W, p.id, i), up = /^(Up|New)/.test(mv) ? mv : '';
+  if (!lead) return esc(up || 'Sold out right now');
+  const off = offOf(wasOf(d, p, lead.total), lead.total);
+  return '<b class="b num">' + usd(lead.total) + '</b>' + (off >= 10 ? ', ' + off + '% off' : '') + (up ? ', ' + up.toLowerCase() : '');
+}
+function guideFrom(g) {
+  const l = rank(D(), NOW()).filter(function (x) { return g.pick(x.p) && x.b.lead; }); if (!l.length) return '';
+  return '<span class="fine b">' + plural(l.length, 'piece') + ' from ' + usd(Math.min.apply(null, l.map(function (x) { return x.b.lead.total; }))) + '</span>';
+}
 function mainBar() {
   const U = D().U, n = U.alerts.filter(function (a) { return !a.read; }).length;
   return bar('<a class="brandmark" href="#home" aria-label="ASTRAG, home">' + goat(28) + '<span class="wm">ASTRAG</span></a>',
@@ -1621,10 +1692,10 @@ function tabs(cur) { return '<nav class="tabs" aria-label="Main">' + [['home', '
 /* ---------- set-up: the notice, the account, who for, your top brands, ten questions, sizes, notifications, your feed ---------- */
 function vStart() {
   const d = D(), U = d.U, old = !!U.redo && !UI.v.resume; let st = UI.v.st;   /* old: a shopper from an earlier build, who starts at the new steps */
-  if (old && /^(track|ask|join)$/.test(st)) st = 'who';
+  if (st === 'track' || (st === 'join' && !UI.v.resume) || (old && st === 'ask')) st = 'who';
   const qAt = /^q\d$/.test(st) ? +st.slice(1) : -1;
-  const at = st === 'track' || st === 'ask' ? 1 : st === 'join' ? 2 : st === 'who' ? 3 : st === 'brands' ? 4 : qAt >= 0 ? 5 : st === 'sizes' ? 6 : 7;
-  const steps = '<span class="steps6" role="img" aria-label="Step ' + at + ' of 7">' + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<i' + (i <= at ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
+  const at = st === 'who' ? 1 : st === 'brands' ? 2 : 3;
+  const steps = '<span class="steps6" role="img" aria-label="Step ' + at + ' of 3">' + [1, 2, 3].map(function (i) { return '<i' + (i <= at ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
   const wall = '<div class="wall" aria-hidden="true">' + ['p01', 'p11', 'p08', 'p03', 'p27', 'p25', 'p15', 'p13', 'p05'].map(function (id) { const p = PIECE[id]; return '<span class="pic" style="' + lit(p) + '">' + pic(p, 92) + '</span>'; }).join('') + '</div>';
   const top = function (back) { return bar(back ? '<button type="button" class="pill ic" data-a="st" data-v="' + back + '" aria-label="Back">' + ico('back') + '</button>' : '<span class="brandmark">' + goat(28) + '<span class="wm">ASTRAG</span></span>', steps); };
   const over = function (inner) { return '<div class="screen start">' + top('') + wall + '<div class="onb">' + inner + '</div>' + toastHtml() + '</div>'; };
@@ -1632,14 +1703,14 @@ function vStart() {
   if (st === 'track') return over('<h1 class="title">Before you start</h1><p class="small" style="margin-top:8px">ASTRAG would like to use what you look at to choose what it shows you, and to tell a store when a sale came from us. You decide on the next step.</p><button type="button" class="btn rib" style="margin-top:16px" data-a="st" data-v="ask">Continue</button>');
   if (st === 'ask') return over('<h1 class="title">Allow ASTRAG to follow your activity?</h1><p class="small" style="margin-top:8px">On an iPhone the phone itself asks this. Either answer works: saying no only makes the feed less personal.</p><button type="button" class="btn rib" style="margin-top:16px" data-a="track" data-v="1">Allow</button><button type="button" class="btn line" style="margin-top:8px" data-a="track" data-v="0">Ask app not to track</button>');
   if (st === 'join') return over('<h1 class="title">Save what you love</h1><p class="small" style="margin-top:8px">An account keeps your brands, your feed and your wishlist.</p><div class="field" style="margin-top:14px"><input id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Email address" aria-label="Email address" value="' + esc(U.acct ? U.acct.email : '') + '"></div><button type="button" class="btn rib" style="margin-top:8px" data-a="join" data-v="new">Continue with email</button><div style="display:flex;justify-content:space-between"><button type="button" class="ul" data-a="join" data-v="old"><span>I have an account</span></button><button type="button" class="ul" data-a="join" data-v="skip"><span>Not now</span></button></div>');
-  if (st === 'who') return page(old ? '' : 'join', '<h1 class="disp" style="margin-top:12px">Who are you shopping for?</h1><p class="sub">Women and men each get their own brands and their own feed. You can switch at any time.</p><div style="margin-top:24px;display:flex;flex-direction:column;gap:8px">' + [['w', 'Womenswear'], ['m', 'Menswear']].map(function (o) { return '<button type="button" class="opt big" data-a="who" data-v="' + o[0] + '" aria-pressed="' + (U.see === o[0]) + '"><span>' + o[1] + '</span>' + ico('next') + '</button>'; }).join('') + '</div>', '');
+  if (st === 'who') return over('<h1 class="title">The lowest price on the brands you love</h1><p class="small" style="margin-top:8px">Pick your brands. We check every store and show you one best price, in your size.</p><span class="lab soft" style="margin-top:16px">Shopping for</span><div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">' + [['w', 'Womenswear'], ['m', 'Menswear']].map(function (o) { return '<button type="button" class="opt big" data-a="who" data-v="' + o[0] + '"><span>' + o[1] + '</span>' + ico('next') + '</button>'; }).join('') + '</div>');
   const sb = sideBrands(U), n = sb.mine.length;
   if (st === 'brands') {
     const names = BRANDS.filter(function (x) { return brandFit(U, x) !== null; });
     const word = n === 0 ? 'Pick your top brands.' : n < 5 ? ['Good start.', 'Good eye.', 'Keep going.', 'One more.'][n - 1] : n < 11 ? 'That’s a top ' + n + '.' : 'A full top eleven.';
     const grid = names.map(function (name) { const i = sb.mine.indexOf(name), p = faceOf(name, U); return '<button type="button" class="bt" data-a="follow" data-v="' + esc(name) + '" aria-pressed="' + (i >= 0) + '">' + (i >= 0 ? '<b class="no num">' + (i + 1) + '</b>' : '') + '<span class="pic" style="' + lit(p) + '">' + pic(p, 70) + '</span><span class="small b">' + esc(name) + '</span><span class="fine tw">' + esc(themesOf(name)) + '</span></button>'; }).join('');
     return page('who', '<h1 class="disp" style="margin-top:12px" aria-live="polite">' + word + '</h1><p class="sub">Choose 5 to 11, favourites first. Each one opens as its own store, with its prices and what is in stock.</p><div class="bgrid">' + grid + '</div>',
-      '<button type="button" class="btn rib grow" data-a="st" data-v="q0"' + (n < 5 ? ' disabled' : '') + '>' + (n < 5 ? 'Pick ' + (5 - n) + ' more' : 'Next') + '</button>');
+      '<button type="button" class="btn rib grow" ' + (U.track === null ? 'data-a="st" data-v="ask"' : 'data-a="startDone"') + (n < 5 ? ' disabled' : '') + '>' + (n < 5 ? 'Pick ' + (5 - n) + ' more' : 'See my feed') + '</button>');
   }
   if (qAt >= 0) {
     const q = QUIZ[qAt], t = U.taste || blankTaste(), okNext = quizAnswered(qAt, t), none = q[3] && !t[q[0]].length;
@@ -1657,23 +1728,34 @@ function vStart() {
 
 /* ---------- home: the shopper's own feed, made from their top brands and their ten answers ---------- */
 function vHome() {
-  const d = D(), U = d.U, now = NOW(), feed = forYou(d, now), sb = sideBrands(U), line = tasteLine(U);
-  const who = '<div class="seg who" role="group" aria-label="Shopping for">' + [['w', 'Women'], ['m', 'Men']].map(function (o) { return '<button type="button" data-a="see" data-v="' + o[0] + '" aria-pressed="' + (U.see === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  const d = D(), U = d.U, now = NOW(), feed = forYou(d, now), sb = sideBrands(U), line = tasteLine(U), why = whyOnce(U);
   const own = function (x) { return U.follow.indexOf(x.p.brand) >= 0; };
   const fresh = feed.filter(own).sort(function (a, b) { return ageOf(d.W, a.p) - ageOf(d.W, b.p); }).slice(0, 8);
-  const drops = feedFell(d, now).filter(function (x) { return own(x) && !barred(U, x.p); }).slice(0, 4);
+  const drops = feedFell(d, now).filter(function (x) { return own(x) && !barred(U, x.p) && x.b.lead && offOf(wasOf(d, x.p, x.b.lead.total), x.b.lead.total) >= 5; });
   const sugg = sb.more.filter(function (x) { return x[1] >= 0.5; }).slice(0, 6);
-  const g = GUIDES[0], gp = PIECE[g.lead];
+  const newN = feed.filter(function (x) { return own(x) && ageOf(d.W, x.p) <= 14; }).length;
+  const moved = U.saved.filter(function (s) { const p = PIECE[s.p]; if (!p) return false; const r = bestFor(d.W, U, p, now).rib; return !!(r && s.at && r.total < s.at); }).length;
+  const byId = {}; rank(d, now).forEach(function (x) { byId[x.p.id] = x; });
+  const seen = U.seen.filter(function (id) { return byId[id] && byId[id].b.lead && U.bought.indexOf(id) < 0; }).slice(0, 8).map(function (id) { return byId[id]; });
+  /* what changed comes first: the counts, then the biggest drop as the one large picture on the screen */
+  const strip = [[drops.length, 'price drop', 'price drops', 'list-sale'], [newN, 'new piece', 'new pieces', 'list-follow'], [moved, 'saved piece is cheaper', 'saved pieces are cheaper', 'saved']].filter(function (c) { return c[0] > 0; }).map(function (c) { return '<a class="chip" href="#' + c[3] + '"><span>' + c[0] + ' ' + (c[0] === 1 ? c[1] : c[2]) + '</span></a>'; }).join('');
+  const hero = drops[0], rest = drops.slice(1, 5);
+  const heroHtml = !hero ? '' : (function () {
+    const p = hero.p, lead = hero.b.lead, was = wasOf(d, p, lead.total), off = offOf(was, lead.total);
+    return '<a class="feature hero" href="#piece-' + p.id + '" style="' + lit(p) + '"><span class="pic">' + pic(p, 170) + '</span><span class="txt"><span class="fine soft">Biggest drop on your brands</span><span class="title">' + esc(p.brand) + ' ' + esc(p.name.toLowerCase()) + '</span><span class="small">' + (was ? '<s class="soft num">' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b> at ' + esc(lead.name) + '</span>' + (was ? '<span class="hero-save">Save ' + usd(was - lead.total) + (off ? ', ' + off + '% off' : '') + '</span>' : '') + '</span></a>';
+  })();
   const banner = d.W.st.ng === 'live' ? '<a class="banner" href="#list-s-ng" style="margin-top:24px;' + lit(PIECE.p02) + '"><span class="txt"><span class="fine soft">Sponsored</span><span class="title">Northgate, the autumn floor</span><span class="small">Loafers, knits and coats from an authorised stockist.</span></span><span class="pic">' + pic(PIECE.p02, 110) + '</span></a>' : '';
-  return screen(mainBar(), '<div class="pad feedpad">' + who + '<div class="youhead"><h1 class="disp">Your feed</h1><a class="ul" href="#taste"><span>Edit taste</span></a></div>' + (line ? '<p class="sub" style="margin-top:2px">' + esc(line) + '</p>' : '') +
-    sec('Your top ' + (sb.mine.length > 1 ? sb.mine.length + ' ' : '') + 'brands', 'brands', 'All brands') + (sb.mine.length ? '<div class="rail brail" data-keepx="r-b">' + sb.mine.map(function (n, i) { return brandTile(n, U, themesOf(n), i + 1); }).join('') + '</div>' : '<a class="pane all" href="#brands"><span>Pick your top brands</span>' + ico('next') + '</a>') +
-    sec('Picked for you', feed.length > 6 ? 'list-you' : '') + (feed.length ? '<div class="grid">' + feed.slice(0, 6).map(function (x) { return card(x.p, x.b, whyOf(D().U, x.p)); }).join('') + '</div>' + (feed.length > 6 ? '<a class="btn line" style="margin-top:16px" href="#list-you">See all ' + feed.length + ' pieces</a>' : '') : '<div class="plate" style="gap:6px"><p class="title">Nothing fits every answer right now</p><p class="small">Loosen one answer and the feed fills up.</p><a class="btn line" href="#taste">Edit taste</a></div>') +
+  return screen(mainBar(), '<div class="pad"><div class="youhead"><h1 class="disp">Your feed</h1><a class="ul" href="#taste"><span>Edit taste</span></a></div>' + (strip ? '<div class="fbar now">' + strip + '</div>' : '') + heroHtml +
+    (rest.length > 1 ? sec('Price drops from your brands', 'list-sale') + '<div class="grid">' + rest.map(function (x) { return card(x.p, x.b); }).join('') + '</div>' : '') +
+    setupCard(U) +
+    (seen.length ? sec('Still thinking about it?', 'list-seen') + rail(seen, 'r-seen') : '') +
+    sec('Picked for you', feed.length > 6 ? 'list-you' : '') + (line ? '<p class="fine soft" style="margin:-6px 0 10px">' + esc(line) + '</p>' : '') + (feed.length ? '<div class="grid">' + feed.slice(0, 6).map(function (x) { return card(x.p, x.b, why(x.p)); }).join('') + '</div>' + (feed.length > 6 ? '<a class="btn line" style="margin-top:16px" href="#list-you">See all ' + feed.length + ' pieces</a>' : '') : '<div class="plate" style="gap:6px"><p class="title">Nothing fits every answer right now</p><p class="small">Loosen one answer and the feed fills up.</p><a class="btn line" href="#taste">Edit taste</a></div>') +
     (fresh.length ? sec('New from your brands', 'list-follow') + rail(fresh, 'r-new') : '') +
-    (drops.length ? sec('Price drops from your brands', 'list-sale') + '<div class="grid">' + drops.map(function (x) { return card(x.p, x.b); }).join('') + '</div>' : '') +
+    sec('Your top ' + (sb.mine.length > 1 ? sb.mine.length + ' ' : '') + 'brands', 'brands', 'All brands') + (sb.mine.length ? '<div class="rail brail" data-keepx="r-b">' + sb.mine.map(function (n, i) { return brandTile(n, U, themesOf(n), i + 1); }).join('') + '</div>' : '<a class="pane all" href="#brands"><span>Pick your top brands</span>' + ico('next') + '</a>') +
     (sugg.length ? sec('Brands you might like', 'brands') + '<div class="rail brail" data-keepx="r-s">' + sugg.map(function (x) { return brandTile(x[0], U, fitWord(x[1])); }).join('') + '</div>' : '') +
-    sec('Guides', 'guides') + '<a class="feature flat" href="#guide-0" style="' + lit(gp) + '"><span class="pic">' + pic(gp, 150) + '</span><span class="txt"><span class="fine soft">Guide</span><span class="title">' + esc(g.t) + '</span><span class="small">' + esc(g.s) + '</span></span></a>' + banner +
-    sec('This week') + '<a class="pane all" href="#best"><span>' + star(10, 'rb') + ' Best in show, the pieces people want most</span>' + ico('next') + '</a>' +
-    '<p class="fine soft" style="margin-top:24px;text-align:center">Your feed comes from your brands and your answers. No store can pay to be in it.<br>Every total includes delivery and duties.</p></div>', tabs('home'), 'feed');
+    banner +
+    '<a class="pane all" style="margin-top:24px" href="#best"><span>' + star(10, 'rb') + ' Most wanted this week</span>' + ico('next') + '</a>' +
+    '<p class="fine soft" style="margin-top:24px;text-align:center">Every total includes delivery and duties.</p></div>', tabs('home'), 'feed');
 }
 
 /* ---------- listings: one page for every shelf, with their filter bar, sort and "show more" ---------- */
@@ -1741,16 +1823,16 @@ function listBody(spec, base, key) {
     (panel ? '<div class="chips fpanel">' + panel + '</div>' : '');
   const sorts = [['rec', 'Recommended'], ['new', 'Newest'], ['hi', 'Price, high to low'], ['lo', 'Price, low to high']];
   const shown = list.slice(0, f.n);
-  return bar2 + '<div class="countline"><span class="fine soft" role="status">' + list.length + (list.length === 1 ? ' piece' : ' pieces') + ' from ' + nS + (nS === 1 ? ' store' : ' of our stores') + (U.mine && !spec.quick && !f.size.length ? ', in your sizes' : '') + '</span><label class="sel"><span class="vh">Sort by</span><select id="sort">' + sorts.map(function (s) { return '<option value="' + s[0] + '"' + (f.sort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label></div>' +
+  return (pool.length > 6 || used ? bar2 : quick) + '<div class="countline"><span class="fine soft" role="status">' + list.length + (list.length === 1 ? ' piece' : ' pieces') + ' from ' + nS + (nS === 1 ? ' store' : ' of our stores') + (U.mine && !spec.quick && !f.size.length ? ', in your sizes' : '') + '</span>' + (pool.length > 6 ? '<label class="sel"><span class="vh">Sort by</span><select id="sort">' + sorts.map(function (s) { return '<option value="' + s[0] + '"' + (f.sort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
     (used ? '<button type="button" class="ul" data-a="fclear" style="align-self:flex-start"><span>Clear all filters</span></button>' : '') +
-    (shown.length ? '<div class="grid" style="margin-top:8px">' + shown.map(function (x) { return card(x.p, x.b, spec.why ? whyOf(U, x.p) : ''); }).join('') + '</div><p class="fine soft" style="text-align:center;margin-top:20px">Showing ' + shown.length + ' of ' + list.length + '</p>' + (list.length > shown.length ? '<button type="button" class="btn line" style="margin-top:8px" data-a="fmore">Show more</button>' : '')
+    (shown.length ? '<div class="grid" style="margin-top:8px">' + shown.map((function () { const w1 = whyOnce(U); return function (x) { return card(x.p, x.b, spec.why ? w1(x.p) : ''); }; })()).join('') + '</div>' + (list.length > shown.length ? '<p class="fine soft" style="text-align:center;margin-top:20px">Showing ' + shown.length + ' of ' + list.length + '</p><button type="button" class="btn line" style="margin-top:8px" data-a="fmore">Show more</button>' : '')
       : '<div class="plate" style="margin-top:16px;gap:6px"><p class="title">Nothing on this shelf fits.</p><p class="small">' + (U.mine && !spec.quick && !f.size.length ? 'No store has these in your sizes right now. Switch “My sizes” off to see the rest.' : 'Switch a filter off, or clear them all.') + '</p></div>') +
-    (spec.rel && spec.rel.length ? '<span class="lab soft" style="margin-top:28px">Related searches</span><div class="chips">' + spec.rel.map(ask).join('') + '</div>' : '') + (spec.after || '');
+    (spec.after || '');
 }
 function vList(a, b) {
-  const d = D(), spec = specOf(a, b); if (!spec) return lost('That shelf is not here.', 'search');
+  const d = D(), spec = specOf(a, b); if (!spec) return lost('This page has moved.', 'search');
   const trail = !spec.trail.length ? '' : '<nav class="trail" aria-label="Where this is">' + spec.trail.map(function (t) { return '<a href="#' + t[0] + '">' + esc(t[1]) + '</a>'; }).join('<span aria-hidden="true">/</span>') + '</nav>';
-  return screen(bar(lnk(spec.back, 'Back')), '<div class="pad">' + trail + '<h1 class="disp">' + esc(spec.title) + '</h1>' + (spec.sub ? '<p class="sub">' + esc(spec.sub) + '</p>' : '') + (spec.extra || '') + listBody(spec, spec.base ? spec.base() : rank(d, NOW()), 'list-' + a + '-' + (b || '')) + '</div>', tabs(spec.back === 'home' ? 'home' : 'search'));
+  return screen(bar(lnk(spec.back, 'Back')), '<div class="pad">' + trail + '<h1 class="disp">' + esc(spec.title) + '</h1>' + (spec.sub ? '<p class="sub">' + esc(spec.sub) + '</p>' : '') + (spec.extra || '') + listBody(spec, spec.base ? spec.base() : rank(d, NOW()), 'list-' + a + '-' + (b || '')) + '</div>', tabs(spec.back === 'home' ? 'home' : spec.back === 'brands' ? 'brands' : 'search'));
 }
 
 /* ---------- search: words, a description in your own words, a photo, and the browse tree ---------- */
@@ -1774,11 +1856,12 @@ function searchLive() {
   const tree = DEPTS.map(function (dp) {
     return '<details class="dept"' + (dp.id === 'clothing' ? ' open' : '') + '><summary><span class="b">' + dp.name + '</span>' + ico('next') + '</summary><div class="rows flat">' + row('list-d-' + dp.id, 'All ' + dp.name.toLowerCase()) + dp.subs.map(function (s) { return row('list-c-' + s[0], s[1]); }).join('') + row('list-new-' + dp.id, 'New arrivals in ' + dp.name.toLowerCase()) + row('list-sale-' + dp.id, dp.name + ' on sale') + '</div></details>';
   }).join('');
+  const face = function (shape) { return PIECES.filter(function (p) { return p.shape === shape && fits(U, p); })[0] || PIECES.filter(function (p) { return p.shape === shape; })[0]; };
+  const tiles = DEPTS.map(function (dp) { return sec(dp.name, 'list-d-' + dp.id) + '<div class="cgrid">' + dp.subs.map(function (s) { const p = face(s[0]); return p ? '<a class="btile" href="#list-c-' + s[0] + '"><span class="pic" style="' + lit(p) + '">' + pic(p, 70) + '</span><span class="small b">' + s[1] + '</span></a>' : ''; }).join('') + '</div>'; }).join('');
   return '<button type="button" class="ul" data-a="desc" style="align-self:flex-start"><span>' + (v.desc ? 'Back to plain search' : 'Describe it in your own words') + '</span></button>' +
     (U.recent.length ? '<span class="lab soft" style="margin-top:8px">Recent</span><div class="chips">' + U.recent.map(ask).join('') + '</div>' : '') +
     (U.searches.length ? '<span class="lab soft" style="margin-top:8px">Saved searches</span><div class="chips">' + U.searches.map(ask).join('') + '</div>' : '') +
-    '<span class="lab soft" style="margin-top:16px">Shop by category</span><div class="group tree">' + tree + '</div>' +
-    '<div class="rows" style="margin-top:12px">' + row('brands', 'Brands', 'Your top list and all the rest') + row('stores', 'Stores', 'Each one vetted') + row('guides', 'Guides', GUIDES.length + ' to read') + row('best', 'Best in show', 'This week’s ranking') + '</div>';
+    '<div class="rows" style="margin-top:12px">' + row('list-sale', 'Price drops', 'Biggest first') + row('best', 'Most wanted', 'This week’s ranking') + row('brands', 'Brands', 'Your top list and all the rest') + row('guides', 'Guides', GUIDES.length + ' edits') + '</div>' + tiles;
 }
 function vSearch() {
   const v = UI.v;
@@ -1795,7 +1878,7 @@ function vPiece(pid) {
   const heart = '<button type="button" class="pill ic' + (sv ? ' on' : '') + '" data-a="save" data-v="' + pid + '" aria-pressed="' + !!sv + '" aria-label="' + (sv ? 'Take it off your wishlist' : 'Save to your wishlist') + '">' + ico('heart', !!sv) + '</button>';
   const trail = '<nav class="trail" aria-label="Where this is"><a href="#list-d-' + dept.id + '">' + dept.name + '</a><span aria-hidden="true">/</span><a href="#list-c-' + p.shape + '">' + SUBNAME[p.shape] + '</a><span aria-hidden="true">/</span><a href="#list-b-' + bi + '">' + esc(p.brand) + '</a></nav>';
   const gal = '<div class="window"><div class="gal" tabindex="0" aria-label="Three photos, swipe sideways">' + ['', ' near', ' turn'].map(function (c) { return '<span class="shot' + c + '">' + pic(p, 280) + '</span>'; }).join('') + '</div><span class="gdots" aria-hidden="true"><i class="on"></i><i></i><i></i></span>' + (p.star ? '<span class="badge">' + star(9, 'rb') + 'Star-marked</span>' : '') + '</div>';
-  const head = trail + '<a class="lab soft" href="#list-b-' + bi + '" style="align-self:flex-start;margin-top:6px">' + esc(p.brand) + '</a><h1 class="title" style="margin-top:2px">' + esc(p.name) + '</h1>' + (whyOf(U, p) ? '<span class="fine soft" style="margin-top:4px">' + esc(whyOf(U, p)) + '.</span>' : '');
+  const head = '<a class="lab soft" href="#list-b-' + bi + '" style="align-self:flex-start;margin-top:6px">' + esc(p.brand) + '</a><h1 class="title" style="margin-top:2px">' + esc(p.name) + '</h1>' + (whyOf(U, p) ? '<span class="fine soft" style="margin-top:4px">' + esc(whyOf(U, p)) + '.</span>' : '');
   const savedNote = sv ? '<div class="block savedb"><span class="small b">Saved to your wishlist</span><a class="btn line sm" href="#lists-' + pid + '">Add to list</a></div>' : '';
   const like = rank(d, now).filter(function (x) { return x.p.shape === p.shape && x.p.id !== pid; }).slice(0, 6);
 
@@ -1809,32 +1892,34 @@ function vPiece(pid) {
   let any = 0; b.rows.forEach(function (r) { if (!r.used) any |= r.mask; });
   const tr = trendFor(d.W, p, (b.low || b.lead).total), was = tr.was && tr.was > lead.total ? tr.was : 0;
   const sizeSet = U.sizeAlerts.some(function (q) { return q.p === pid && q.z === z; });
-  const price = '<p class="pline">' + (was ? '<s class="soft num">' + usd(was) + '</s>' : '') + '<span class="now num">' + (rib ? (was ? 'Now ' : '') : 'Other sizes from ') + usd(lead.total) + '</span></p><div class="tags">' + (lead.direct && PAY_IN_APP ? '<span class="tag in">Buy in the app</span>' : '') + '<span class="tag">' + (lead.del ? 'Delivery ' + usd(lead.del) : 'Free delivery') + '</span><span class="tag">' + daysWord(lead.s) + '</span>' + (fewOf(b) ? '<span class="tag low">Low stock</span>' : '') + '</div>';
+  const inZ = b.rows.filter(function (r) { return r.has && !r.used; }).length, allZ = b.rows.filter(function (r) { return !r.used; }).length, pop = (d.T.pop[pid] || [0])[0];
+  let since = 0, before = 0; if (was) { const s = tr.series; for (let i = s.length - 2; i >= 0; i--) if (s[i] > lead.total * 1.02) { since = s.length - 1 - i; before = s[i]; break; } }
+  /* the gain and the risk, each a fact the data holds: when the price changed, how many stores still have the size, how many people saved it */
+  const proof = !rib ? '' : '<ul class="proof">' + [since && since <= 30 ? 'Was ' + usd(before) + ' until ' + (since === 1 ? 'yesterday' : since + ' days ago') + '.' : '', p.sizing !== 'one' && inZ < allZ && inZ <= 2 ? 'Size ' + esc(z) + ' is left at ' + inZ + ' of ' + allZ + ' stores.' : '', pop >= 5 ? 'Saved by ' + pop + ' shoppers.' : ''].filter(Boolean).map(function (x) { return '<li class="fine">' + x + '</li>'; }).join('') + '</ul>';
+  const price = '<p class="pline">' + (was ? '<s class="soft num">' + usd(was) + '</s>' : '') + '<span class="now num">' + (rib ? (was ? 'Now ' : '') : 'Other sizes from ') + usd(lead.total) + '</span></p><div class="tags">' + (was && rib ? '<span class="tag good">Save ' + usd(was - lead.total) + ', ' + offOf(was, lead.total) + '% off</span>' : '') + (lead.direct && PAY_IN_APP ? '<span class="tag in">Buy in the app</span>' : '') + '<span class="tag">' + (lead.del ? 'Delivery ' + usd(lead.del) : 'Free delivery') + '</span><span class="tag">' + daysWord(lead.s) + '</span>' + (fewOf(b) ? '<span class="tag low">Low stock</span>' : '') + '</div>';
   const sizes = p.sizing === 'one' ? '<span class="lab soft" style="margin-top:14px">One size</span>' : '<span class="lab soft" style="margin-top:14px">Pick a size to see the lowest price</span><div class="chips sizes">' + all.map(function (x, i) { return chip(x, 'size', x, x === z, 'sz' + ((any & (1 << i)) ? '' : ' out'), ' data-p="' + pid + '"'); }).join('') + '</div>';
   const plate = rib ? '<section class="plate rib" style="margin-top:12px"><div class="plate-top"><span class="rlab">' + star(10) + 'Blue ribbon</span><span class="fine soft">Checked ' + ago(rib.checked) + '</span></div><div class="price-line"><span class="price num">' + usd(rib.total) + '</span><span class="at">at ' + esc(rib.name) + ',<br>all in</span></div><p class="small">' + delWord(rib.s) + '. ' + retWord(rib.s) + '. The lowest total ' + (p.sizing === 'one' ? '' : 'for size ' + esc(z) + ' ') + 'from a store we vetted.</p></section>'
-    : '<section class="plate" style="margin-top:12px"><span class="lab soft">Sold out in ' + (p.sizing === 'one' ? 'every store' : 'size ' + esc(z)) + '</span><p class="lead b" style="margin-top:6px">No store has ' + (p.sizing === 'one' ? 'a new one' : 'size ' + esc(z)) + ' right now.</p><p class="small">' + (sizeSet || watching ? 'We tell you the moment a store has it. Once, not ten times.' : 'Other sizes are below. Want a nudge when this one returns?') + '</p><button type="button" class="btn line sm" data-a="sizeAlert" data-v="' + pid + '" aria-pressed="' + sizeSet + '">' + (sizeSet ? 'Alert set' + (p.sizing === 'one' ? '' : ' for size ' + esc(z)) : 'Alert me' + (p.sizing === 'one' ? '' : ' for size ' + esc(z))) + '</button></section>';
+    : '<section class="plate" style="margin-top:12px"><span class="lab soft">Sold out in ' + (p.sizing === 'one' ? 'every store' : 'size ' + esc(z)) + '</span><p class="lead b" style="margin-top:6px">No store has ' + (p.sizing === 'one' ? 'a new one' : 'size ' + esc(z)) + ' right now.</p><p class="small">' + (sizeSet || watching ? 'We tell you the moment a store has it.' : 'Other sizes are below. Want a nudge when this one returns?') + '</p><button type="button" class="btn line sm" data-a="sizeAlert" data-v="' + pid + '" aria-pressed="' + sizeSet + '">' + (sizeSet ? 'Alert set' + (p.sizing === 'one' ? '' : ' for size ' + esc(z)) : 'Alert me' + (p.sizing === 'one' ? '' : ' for size ' + esc(z))) + '</button></section>';
   const rows = (rib ? [rib] : []).concat(b.rows.filter(function (r) { return r !== rib; }));
   const offer = function (r) {
     const s = r.s, facts = (r.used ? 'Pre-owned, checked by hand. ' : '') + (s.del ? usd(r.price) + ' + ' + usd(s.del) + ' delivery' : 'Free delivery') + ', ' + daysWord(s);
     const inner = '<span class="l">' + (r === rib ? '<span class="rlab">' + star(10) + 'Lowest total</span>' : '') + '<span class="b" style="font-size:15px;line-height:20px">' + esc(r.name) + '</span><span class="fine">' + esc(facts) + '</span></span><span class="r"><span class="b num">' + usd(r.total) + '</span><span class="fine">' + (!r.has ? 'no ' + esc(z) : r.direct && PAY_IN_APP ? 'Buy now' : 'Shop at store') + '</span></span>';
-    const cl = 'offer' + (r === rib ? ' rib' : ''); return !r.has ? '<div class="offer off">' + inner + '</div>' : r.direct && PAY_IN_APP ? '<button type="button" class="' + cl + '" data-a="bagAdd" data-v="' + pid + '">' + inner + '</button>' : '<a class="' + cl + '" href="#go-' + pid + '-' + r.sid + '">' + inner + '</a>';
+    const cl = 'offer' + (r === rib ? ' rib' : ''); return !r.has ? '<div class="offer off">' + inner + '</div>' : r.direct && PAY_IN_APP ? '<button type="button" class="' + cl + '" data-a="bagAdd" data-v="' + pid + '">' + inner + '</button>' : '<button type="button" class="' + cl + '" data-a="leave" data-v="' + pid + '" data-s="' + r.sid + '">' + inner + '</button>';
   };
-  const facts = [['Brand', p.brand], ['Style code', 'AS-' + pid.slice(1) + '-' + p.col.slice(0, 3).toUpperCase()], ['Style', SUBNAME[p.shape]], ['Colour', p.col.charAt(0).toUpperCase() + p.col.slice(1)], ['Material', stuffOf(p)], ['Season', 'Autumn and winter 2026'], ['Sizing', p.sizing === 'shoe' ? 'European' : p.sizing === 'cloth' ? 'XS to XL' : 'One size'], ['For', p.who === 'w' ? 'Women' : p.who === 'm' ? 'Men' : 'Women and men'], ['Made in', MADE[p.brand]]];
+  const facts = [['Brand', p.brand], ['Style', SUBNAME[p.shape]], ['Colour', p.col.charAt(0).toUpperCase() + p.col.slice(1)], ['Material', stuffOf(p)], ['Sizing', p.sizing === 'shoe' ? 'European' : p.sizing === 'cloth' ? 'XS to XL' : 'One size'], ['For', p.who === 'w' ? 'Women' : p.who === 'm' ? 'Men' : 'Women and men'], ['Made in', MADE[p.brand]]];
   const others = BRANDS.filter(function (n) { return n !== p.brand && PIECES.some(function (x) { return x.brand === n && x.shape === p.shape; }); });
-  const foot = '<div class="foot">' + (!rib ? '<button type="button" class="btn rib grow" data-a="sizeAlert" data-v="' + pid + '">' + (sizeSet ? 'Alert set' : 'Alert me') + '</button>' : rib.direct && PAY_IN_APP ? '<button type="button" class="btn rib grow" data-a="bagAdd" data-v="' + pid + '">Buy now</button>' : '<a class="btn rib grow" href="#go-' + pid + '-' + rib.sid + '">Shop at ' + esc(rib.name) + '</a>') +
+  const foot = '<div class="foot">' + (!rib ? '<button type="button" class="btn rib grow" data-a="sizeAlert" data-v="' + pid + '">' + (sizeSet ? 'Alert set' : 'Alert me') + '</button>' : rib.direct && PAY_IN_APP ? '<button type="button" class="btn rib grow" data-a="bagAdd" data-v="' + pid + '">Buy now</button>' : '<button type="button" class="btn rib grow" data-a="leave" data-v="' + pid + '" data-s="' + rib.sid + '">' + (was ? 'Save ' + usd(was - rib.total) + ' at ' + esc(rib.name) : 'Shop at ' + esc(rib.name)) + '</button>') +
     '<button type="button" class="btn line round" data-a="watch" data-v="' + pid + '" aria-pressed="' + watching + '" aria-label="Alert me when the price drops">' + ico('bell', watching) + '</button></div>';
-  return screen(bar(lnk(back, 'Back'), heart), gal + '<div class="sheet">' + head + price + sizes + plate + (rib ? verdictHtml(tr) : '') + savedNote +
+  return screen(bar(lnk(back, 'Back'), heart), gal + '<div class="sheet">' + head + price + sizes + plate + (rib ? verdictHtml(tr) : '') + proof + savedNote +
     '<div class="links3"><a class="ul" href="#stores-' + pid + '"><span>Compare ' + rows.length + (rows.length === 1 ? ' price' : ' prices') + '</span></a><a class="ul" href="#seller-' + lead.sid + '"><span>Seller details</span></a><a class="ul" href="#list-like-' + pid + '"><span>More like this</span></a></div>' +
-    '<p class="fine soft">From ' + esc(lead.name) + '</p>' +
     sec('Compare prices') + '<div class="offers">' + rows.slice(0, 5).map(offer).join('') + '</div>' + (rows.length > 5 ? '<a class="pane all" style="margin-top:8px" href="#stores-' + pid + '"><span>See ' + (rows.length - 5) + ' more ' + (rows.length - 5 === 1 ? 'price' : 'prices') + '</span>' + ico('next') + '</a>' : '') +
-    '<p class="fine soft" style="margin-top:10px">Stock comes from different stores by size, and each store sizes its own way. Every total includes delivery and duties to you.</p>' +
-    sec('Product details') + '<dl class="facts">' + facts.map(function (x) { return '<div><dt class="lab">' + x[0] + '</dt><dd class="small">' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' +
+    '<p class="fine soft" style="margin-top:10px">Every total includes delivery and duties. Stores pay us a commission when you buy.</p>' +
+    '<details class="fold"><summary><span class="title">Product details</span>' + ico('next') + '</summary><dl class="facts">' + facts.map(function (x) { return '<div><dt class="lab">' + x[0] + '</dt><dd class="small">' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl></details>' +
     sec('Delivery and returns') + '<div class="block" style="gap:4px"><span class="small">' + esc(lead.name) + ' ships it from the ' + lead.s.from + ' in ' + daysWord(lead.s) + '. ' + delWord(lead.s) + '.</span><span class="small">' + retWord(lead.s) + '. The store takes the return.</span></div>' +
-    '<div class="trend"><span class="lab" style="display:inline-flex;align-items:center;gap:12px">' + spark(tr.series) + (tr.lowest ? 'Lowest in 90 days' : 'Last 90 days') + '</span><span class="fine soft">' + (tr.was ? 'Was ' + usd(tr.was) : 'Low ' + usd(tr.low)) + '</span></div>' +
+    '<div class="trend"><span class="lab" style="display:inline-flex;align-items:center;gap:12px">' + spark(tr.series) + 'Last 90 days' + '</span><span class="fine soft">' + (tr.was ? 'Was ' + usd(tr.was) : 'Low ' + usd(tr.low)) + '</span></div>' +
     (like.length ? sec('More like this', 'list-like-' + pid, 'Show more') + rail(like, 'r-like') : '') +
     '<a class="pane all" style="margin-top:20px" href="#list-b-' + bi + '"><span>Shop more ' + esc(p.brand) + '</span>' + ico('next') + '</a>' +
-    (others.length ? '<span class="lab soft" style="margin-top:20px">' + SUBNAME[p.shape] + ' from top brands</span><div class="chips">' + others.map(function (n) { return ask(n + ' ' + SUBNAME[p.shape].toLowerCase()); }).join('') + '</div>' : '') +
-    '<span class="lab soft" style="margin-top:12px">Related searches</span><div class="chips">' + [p.col + ' ' + SUBNAME[p.shape].toLowerCase(), p.brand + ' ' + dept.name.toLowerCase(), SUBNAME[p.shape] + ' under 250'].map(ask).join('') + '</div></div>', foot, 'piece', p);
+    '</div>', foot, 'piece', p);
 }
 function vSeller(sid) {
   const d = D(), s = STORE[sid]; if (!s || d.W.st[sid] !== 'live') return lost('That store is not listed.', 'stores');
@@ -1845,21 +1930,21 @@ function vSeller(sid) {
 }
 function vStoresDir() {
   const d = D(), rows = STORES.filter(function (s) { return d.W.st[s.id] === 'live'; }).map(function (s) { return '<a class="row" href="#list-s-' + s.id + '"><span><span class="b">' + esc(s.name) + '</span><br><span class="fine soft">' + esc(tagOf(s)) + '</span></span><span class="small">' + (s.del ? 'Delivery ' + usd(s.del) : 'Free delivery') + '</span></a>'; }).join('');
-  return screen(bar(lnk('search', 'Back'), '', barT('Stores')), '<div class="pad"><p class="sub">Each one vetted before a single piece shows.</p><div class="rows" style="margin-top:16px">' + rows + '</div></div>', tabs('search'));
+  return screen(bar(lnk('you', 'Back'), '', barT('Stores')), '<div class="pad"><p class="sub">Every store we check prices at.</p><div class="rows" style="margin-top:16px">' + rows + '</div></div>', tabs('search'));
 }
 /* ---------- brands: the shopper's top list, the brands that suit their answers, and every other brand on their side ---------- */
 function vBrands() {
   const U = D().U, sb = sideBrands(U), good = sb.more.filter(function (x) { return x[1] >= 0.5; }), rest = sb.more.filter(function (x) { return x[1] < 0.5; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
   const who = '<div class="seg who" role="group" aria-label="Shopping for">' + [['w', 'Women'], ['m', 'Men']].map(function (o) { return '<button type="button" data-a="see" data-v="' + o[0] + '" aria-pressed="' + (U.see === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-  const row = function (n, word, i) { const on = U.follow.indexOf(n) >= 0, p = faceOf(n, U); return '<div class="item"><a href="#list-b-' + BRANDS.indexOf(n) + '">' + (i ? '<span class="rank">' + i + '</span>' : '') + '<span class="pic" style="width:56px;height:56px;' + lit(p) + '">' + pic(p, 46) + '</span><span class="txt"><span class="b" style="font-size:15px;line-height:20px">' + esc(n) + '</span><span class="fine soft">' + esc(word) + '</span></span></a><button type="button" class="btn line sm" data-a="follow" data-v="' + esc(n) + '" aria-pressed="' + on + '">' + (on ? 'Remove' : 'Add') + '</button></div>'; };
-  return screen(mainBar(), '<div class="pad feedpad">' + who + '<h1 class="disp">Brands</h1><p class="sub" style="margin-top:2px">' + (U.see === 'm' ? 'Menswear' : 'Womenswear') + '. Each brand opens as its own store.</p>' +
+  const row = function (n, word, i) { const on = U.follow.indexOf(n) >= 0, p = faceOf(n, U); return '<div class="item"><a href="#list-b-' + BRANDS.indexOf(n) + '">' + (i ? '<span class="rank">' + i + '</span>' : '') + '<span class="pic" style="width:56px;height:56px;' + lit(p) + '">' + pic(p, 46) + '</span><span class="txt"><span class="b" style="font-size:15px;line-height:20px">' + esc(n) + '</span><span class="fine soft">' + esc(word) + '</span></span></a>' + (on ? '<button type="button" class="xbtn" data-a="follow" data-v="' + esc(n) + '" aria-pressed="true" aria-label="Take ' + esc(n) + ' out of your top brands">' + ico('close') + '</button>' : '<button type="button" class="btn line sm" data-a="follow" data-v="' + esc(n) + '" aria-pressed="false">Add</button>') + '</div>'; };
+  return screen(mainBar(), '<div class="pad"><h1 class="disp">Brands</h1><p class="sub" style="margin-top:2px">' + (U.see === 'm' ? 'Menswear' : 'Womenswear') + '. Each brand opens as its own store.</p>' +
     sec('Your top ' + (sb.mine.length > 1 ? sb.mine.length : 'brands')) + (sb.mine.length ? '<div class="group">' + sb.mine.map(function (n, i) { return row(n, BRAND[n].line, i + 1); }).join('') + '</div>' : '<div class="plate" style="gap:6px"><p class="title">No brands picked yet</p><p class="small">Add 5 to 11 and your feed is built around them.</p></div>') +
     '<p class="fine soft" style="margin-top:8px">' + (sb.mine.length < 5 ? 'Pick at least 5. ' : '') + 'Up to 11, and your first pick counts most in your feed.</p>' +
     (good.length ? sec('For you') + '<div class="group">' + good.map(function (x) { return row(x[0], fitWord(x[1]) + '. ' + themesOf(x[0])); }).join('') + '</div>' : '') +
     (rest.length ? sec('All the rest, A to Z') + '<div class="group">' + rest.map(function (x) { return row(x[0], themesOf(x[0])); }).join('') + '</div>' : '') + '</div>', tabs('brands'));
 }
 function vGuides() {
-  return screen(bar(lnk(UI.prev === 'home' ? 'home' : 'search', 'Back'), '', barT('Guides')), '<div class="pad"><p class="sub">Written by our editors. No store pays to be in one.</p>' + GUIDES.map(function (g, i) { const p = PIECE[g.lead]; return '<a class="feature" href="#guide-' + i + '" style="' + lit(p) + '"><span class="pic">' + pic(p, 150) + '</span><span class="txt"><span class="title">' + esc(g.t) + '</span><span class="small">' + esc(g.s) + '</span></span></a>'; }).join('') + '</div>', tabs('search'));
+  return screen(bar(lnk(UI.prev === 'home' ? 'home' : 'search', 'Back'), '', barT('Guides')), '<div class="pad"><p class="sub">Shoppable edits. Every piece at its lowest price.</p>' + GUIDES.map(function (g, i) { const p = PIECE[g.lead]; return '<a class="feature" href="#guide-' + i + '" style="' + lit(p) + '"><span class="pic">' + pic(p, 150) + '</span><span class="txt"><span class="title">' + esc(g.t) + '</span><span class="small">' + esc(g.s) + '</span>' + guideFrom(g) + '</span></a>'; }).join('') + '</div>', tabs('search'));
 }
 function vGuide(i) {
   const d = D(), g = GUIDES[+i]; if (!g) return lost('That guide is not here.', 'guides');
@@ -1887,9 +1972,9 @@ function vSaved() {
   const chipsL = '<div class="fbar">' + chip('All ' + U.saved.length, 'wl', 'all', !cur) + U.lists.map(function (l) { return chip(l.name + ' ' + l.items.length, 'wl', l.id, cur === l); }).join('') + '</div>';
   const make = '<div class="newlist"><div class="field grow"><input id="ln" type="text" maxlength="24" autocomplete="off" placeholder="Name a new list" aria-label="Name a new list"></div><button type="button" class="btn line" data-a="listNew">Create</button></div>';
   return screen(bar('<a class="brandmark" href="#home" aria-label="ASTRAG, home">' + goat(28) + '<span class="wm">ASTRAG</span></a>', '<span class="bar-r"><a class="pill ic" href="#alerts" aria-label="Alerts' + (n ? ', ' + n + ' new' : '') + '">' + ico('bell') + count(n) + '</a><a class="pill ic" href="#you" aria-label="Your account">' + ico('you') + '</a></span>'),
-    '<div class="pad"><h1 class="disp">' + (cur ? esc(cur.name) : 'Wishlist') + '</h1><p class="sub">' + (cur ? cur.items.length + (cur.items.length === 1 ? ' piece' : ' pieces') + ' in this list.' : 'Save a piece and we watch its price and its stock.') + '</p>' + chipsL +
-    (cards ? '<div class="grid" style="margin-top:8px">' + cards + '</div>' : '<div class="plate" style="margin-top:12px;gap:6px"><p class="title">' + (cur ? 'Nothing in this list yet.' : 'Nothing saved yet.') + '</p><p class="small">' + (cur ? 'Open a saved piece and choose “Add to list”.' : 'Tap the heart on any piece. We tell you when its price drops or its size returns.') + '</p>' + (cur ? '' : '<a class="btn rib" href="#home">Find a piece</a>') + '</div>') +
-    (cur ? (UI.v.sure2 === cur.id ? '<div style="display:flex;gap:24px;margin-top:16px"><button type="button" class="ul" data-a="listDrop" data-v="' + cur.id + '"><span>Yes, delete the list</span></button><button type="button" class="ul" data-a="listAsk" data-v=""><span>Keep it</span></button></div>' : '<button type="button" class="ul" data-a="listAsk" data-v="' + cur.id + '" style="align-self:flex-start;margin-top:16px"><span>Delete this list</span></button>') : '<span class="lab soft" style="margin-top:28px">Lists</span>' + make + '<p class="fine soft" style="margin-top:8px">Group saved pieces your way: one for shoes, one for a trip. Taking a piece out never reshuffles the rest.</p>') + '</div>', tabs('saved'));
+    '<div class="pad"><h1 class="disp">' + (cur ? esc(cur.name) : 'Wishlist') + '</h1><p class="sub">' + (cur ? cur.items.length + (cur.items.length === 1 ? ' piece' : ' pieces') + ' in this list.' : 'Save a piece and we watch its price and its stock.') + '</p>' + chipsL + (!U.acct && U.saved.length && !cur ? '<div class="block savedb" style="margin-top:8px"><span class="small b">Drops on these have nowhere to go yet</span><button type="button" class="btn line sm" data-a="capOpen" data-v="x">Add email</button></div>' : '') +
+    (cards ? '<div class="grid" style="margin-top:8px">' + cards + '</div>' : '<div class="plate" style="margin-top:12px;gap:6px"><p class="title">' + (cur ? 'Nothing in this list yet.' : 'Nothing saved yet.') + '</p><p class="small">' + (cur ? 'Open a saved piece and choose “Add to list”.' : 'Tap the heart on any piece. We tell you when its price drops or its size returns.') + '</p>' + '</div>' + (cur ? '' : startPicks('Most saved from your brands'))) +
+    (cur ? (UI.v.sure2 === cur.id ? '<div style="display:flex;gap:24px;margin-top:16px"><button type="button" class="ul" data-a="listDrop" data-v="' + cur.id + '"><span>Yes, delete the list</span></button><button type="button" class="ul" data-a="listAsk" data-v=""><span>Keep it</span></button></div>' : '<button type="button" class="ul" data-a="listAsk" data-v="' + cur.id + '" style="align-self:flex-start;margin-top:16px"><span>Delete this list</span></button>') : (U.saved.length || U.lists.length ? '<span class="lab soft" style="margin-top:28px">Lists</span>' + make + '<p class="fine soft" style="margin-top:8px">Group saved pieces your way: one for shoes, one for a trip.</p>' : '')) + '</div>', tabs('saved'));
 }
 function vLists(pid) {
   const U = D().U, p = PIECE[pid]; if (!p || !savedOf(pid)) return lost('Save the piece first, then add it to a list.', 'piece-' + pid);
@@ -1926,13 +2011,13 @@ function vYou() {
   const d = D(), U = d.U, mine = d.T.orders.filter(function (o) { return o.who === 'you'; }), land = LANDS.filter(function (l) { return l[0] === U.land; })[0] || LANDS[0];
   const row = function (href, a, b) { return '<a class="row" href="#' + href + '"><span>' + a + '</span><span class="small">' + esc(b) + '</span></a>'; };
   const sized = SIZE_CATS.filter(function (c) { return U.sz[c[0]] !== undefined; }).length, on = MAIL.filter(function (m) { return U.mail[m[0]]; }).length;
-  return screen(bar(lnk(UI.v.from && UI.v.from !== 'you' ? UI.v.from : 'home', 'Back'), '', barT('Account')), '<div class="pad"><p class="sub">' + (U.acct ? esc(U.acct.email) : 'Browsing without an account.') + '</p>' + (U.acct ? '' : '<button type="button" class="btn rib sm" style="margin-top:12px;align-self:flex-start" data-a="joinLater">Create an account</button>') +
-    savedHtml(d.T) + '<span class="lab soft" style="margin-top:20px">Shopping</span><div class="rows">' + row('see', 'Search for', U.see === 'm' ? 'Menswear' : 'Womenswear') + row('sizes', 'My sizes', 'Shoes ' + U.shoe + ', clothes ' + U.cloth + (sized ? ', ' + sized + ' set apart' : '')) + row('money', 'Country and currency', land[1] + ', ' + U.cur) + row('taste', 'My taste', U.taste && U.taste.done ? 'Ten answers' : 'Not set') + row('brands', 'My top brands', U.follow.length === 1 ? '1 brand' : U.follow.length + ' brands') + row('searches', 'Saved searches', U.searches.length ? String(U.searches.length) : 'None') + row('hidden', 'Hidden stores', U.hide.length ? U.hide.length + ' hidden' : 'None') + '</div>' +
+  return screen(bar(lnk(UI.v.from && UI.v.from !== 'you' ? UI.v.from : 'home', 'Back'), '', barT('Account')), '<div class="pad"><p class="sub">' + (U.acct ? 'Price drops go to ' + esc(U.acct.email) + '.' : 'No email yet. Price drops on your saved pieces have nowhere to go.') + '</p>' + (U.acct ? '' : '<button type="button" class="btn rib sm" style="margin-top:12px;align-self:flex-start" data-a="capOpen" data-v="x">Add your email</button>') +
+    savedHtml(d.T) + '<span class="lab soft" style="margin-top:20px">Shopping</span><div class="rows">' + row('see', 'Search for', U.see === 'm' ? 'Menswear' : 'Womenswear') + row('sizes', 'My sizes', 'Shoes ' + U.shoe + ', clothes ' + U.cloth + (sized ? ', ' + sized + ' set apart' : '')) + row('money', 'Country and currency', land[1] + ', ' + U.cur) + row('taste', 'My taste', U.taste && U.taste.ans ? (U.taste.ans.length >= 10 ? 'Ten answers' : U.taste.ans.length + ' of 10 answered') : 'Not set') + row('brands', 'My top brands', U.follow.length === 1 ? '1 brand' : U.follow.length + ' brands') + row('searches', 'Saved searches', U.searches.length ? String(U.searches.length) : 'None') + row('hidden', 'Hidden stores', U.hide.length ? U.hide.length + ' hidden' : 'None') + '</div>' +
     '<span class="lab soft" style="margin-top:20px">Orders and alerts</span><div class="rows">' + row('orders', 'Orders', mine.length ? mine.length + (mine.length === 1 ? ' order' : ' orders') : 'None yet') + row('mail', 'Emails and notifications', on + ' of ' + MAIL.length + ' on') + row('rule', 'Price-drop rule', !U.alertsOn ? 'Off' : U.rule === 'any' ? 'Any drop' : '10% or more') + row('privacy', 'Personalisation', U.personal ? 'On' : 'Off') + '</div>' +
-    '<span class="lab soft" style="margin-top:20px">Help</span><div class="rows">' + row('faq', 'Help centre', '') + row('help', 'Help with an order', '') + row('contact', 'Contact us', '') + row('terms', 'Terms and privacy', '') + '<button type="button" class="row only-narrow" data-a="pane" data-v="desk"><span>Test desk</span><span class="small">Stores, feeds and orders</span></button></div>' +
+    '<span class="lab soft" style="margin-top:20px">Help</span><div class="rows">' + row('faq', 'Help centre', '') + row('help', 'Help with an order', '') + row('contact', 'Contact us', '') + row('terms', 'Terms and privacy', '') + row('stores', 'Stores we check', '') + '</div>' +
     '<div class="block" style="margin-top:12px;gap:4px"><span class="small b">How we rank</span><p class="fine soft">Best match first, then what people save and buy. Stores pay us a commission when you buy. It never moves the Blue ribbon.</p></div>' +
     (U.acct ? '<button type="button" class="ul" data-a="logOut" style="align-self:flex-start;margin-top:8px"><span>Log out</span></button>' : '') +
-    (UI.v.sure === 'over' ? '<p class="fine" style="margin-top:8px">Delete your account? Sizes, wishlist, lists and alerts are cleared. Orders stay with the stores.</p><div style="display:flex;gap:24px"><button type="button" class="ul" data-a="startOver" data-v="yes"><span>Yes, delete it</span></button><button type="button" class="ul" data-a="startOver" data-v="no"><span>Keep it</span></button></div>' : '<button type="button" class="ul bad" data-a="startOver" data-v="ask" style="align-self:flex-start"><span>Delete account</span></button>') + '</div>');
+    (UI.v.sure === 'over' ? '<p class="fine" style="margin-top:8px">' + (U.acct ? 'Delete your account?' : 'Clear everything?') + ' Sizes, wishlist, lists and alerts are cleared. Orders stay with the stores.</p><div style="display:flex;gap:24px"><button type="button" class="ul" data-a="startOver" data-v="yes"><span>Yes, delete it</span></button><button type="button" class="ul" data-a="startOver" data-v="no"><span>Keep it</span></button></div>' : '<button type="button" class="ul bad" data-a="startOver" data-v="ask" style="align-self:flex-start"><span>' + (U.acct ? 'Delete account' : 'Clear my data') + '</span></button>') + '<button type="button" class="ul only-narrow" data-a="pane" data-v="desk" style="align-self:flex-start"><span>Test desk, for the owner</span></button></div>');
 }
 function vSub(name) {
   const U = D().U, sw = function (label, sub2, act, val, on) { return '<div class="row"><span><span class="b">' + label + '</span>' + (sub2 ? '<br><span class="fine soft">' + sub2 + '</span>' : '') + '</span><button type="button" class="btn line sm" role="switch" data-a="' + act + '" data-v="' + val + '" aria-checked="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
@@ -1994,16 +2079,25 @@ const FLOW_ACT = {
   qa: function (ds) {
     const U = D().U, t = U.taste || (U.taste = blankTaste()), i = +ds.q, q = QUIZ[i]; if (!q) return;
     const k = q[0]; let v = ds.v; if (k === 'cap') v = +v; if (k === 'used') v = v === 'true';
-    if (!q[3]) { t[k] = v; if (!U.on && UI.v.st === 'q' + i) UI.v.st = i + 1 < QUIZ.length ? 'q' + (i + 1) : 'sizes'; }
+    if (!q[3]) { t[k] = v; if (U.on && t.ans && t.ans.indexOf(i) < 0) t.ans.push(i); if (!U.on && UI.v.st === 'q' + i) UI.v.st = i + 1 < QUIZ.length ? 'q' + (i + 1) : 'sizes'; }
     else { const a = t[k], at = a.indexOf(v); if (at >= 0) a.splice(at, 1); else { if (a.length >= q[3]) a.shift(); a.push(v); const o = t[{ th: 'no', no: 'th', types: 'never', never: 'types', cols: 'avoid', avoid: 'cols' }[k]], j = o.indexOf(v); if (j >= 0) o.splice(j, 1); } }
     Store.commit(['shopper']);
   },
   baseSize: function (ds) { const U = D().U, shoe = ds.k === 'shoe'; if (shoe) U.shoe = +ds.v; else U.cloth = ds.v; SIZE_CATS.forEach(function (c) { if ((c[1] === 'shoe') === shoe) delete U.sz[c[0]]; }); UI.v.size = {}; Store.commit(['shopper']); },
   pushSet: function (ds) { const U = D().U; U.push = ds.v === 'on'; UI.v.st = 'ready'; Store.commit(['shopper']); },
+  qNext: function (ds) { const t = D().U.taste, i = +ds.v; if (t && t.ans && t.ans.indexOf(i) < 0) t.ans.push(i); Store.commit(['shopper']); },
+  sizedOk: function () { D().U.sized = true; say('Sizes set. Stock and prices follow them.'); Store.commit(['shopper']); },
+  capOpen: function (ds) { UI.v.cap = ds.v || 'x'; UI.v.capVal = ''; show(true); },
+  capSkip: function () { UI.v.cap = ''; D().U.asked = true; Store.commit(['shopper']); },
+  capMail: function () {
+    const U = D().U, el = $('#em'), mail = el ? el.value.trim().slice(0, 80) : '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { UI.v.capVal = mail; say('Type your email address first.'); show(true); return; }
+    U.acct = { email: mail, t: NOW() }; U.asked = true; UI.v.cap = ''; UI.v.capVal = ''; say('Done. Price drops go to ' + mail + '.'); Store.commit(['shopper']);
+  },
   fcat: function (ds) { const f = UI.v.f; if (f) { f.cat = ds.v ? [ds.v] : []; f.n = 8; show(); } },
   back: function (ds) { const T = UI.trail; go(T.length > 1 ? T[T.length - 2] : (ds.v || UI.v.tab || 'home')); },
   st: function (ds) { UI.v.st = ds.v; show(true); },
-  track: function (ds) { const U = D().U; U.track = ds.v === '1'; if (!U.saved.length) U.follow = []; UI.v.st = 'join'; Store.commit(['shopper']); },
+  track: function (ds) { D().U.track = ds.v === '1'; ACT.startDone({}); },
   join: function (ds) {
     const U = D().U, el = $('#em'), mail = el ? el.value.trim().slice(0, 80) : '';
     if (ds.v !== 'skip') { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say('Type your email address first.'); show(true); return; } U.acct = { email: mail, t: NOW() }; }
@@ -2011,7 +2105,7 @@ const FLOW_ACT = {
     UI.v.st = 'who'; Store.commit(['shopper']);
   },
   joinLater: function () { const U = D().U; U.on = false; UI.v.st = 'join'; UI.v.resume = true; Store.commit(['shopper']); },
-  who: function (ds) { D().U.see = ds.v === 'm' ? 'm' : 'w'; UI.v.st = 'brands'; Store.commit(['shopper']); },
+  who: function (ds) { const U = D().U; U.see = ds.v === 'm' ? 'm' : 'w'; if (U.track === null && !U.saved.length && !UI.v.cleared) { U.follow = []; UI.v.cleared = true; } UI.v.st = 'brands'; Store.commit(['shopper']); },
   mySize: function (ds) { const U = D().U, c = SIZE_CATS.filter(function (x) { return x[0] === ds.c; })[0]; if (!c) return; const z = c[1] === 'shoe' ? +ds.v : ds.v; U.sz[c[0]] = z; UI.v.size = {}; syncAlerts(D(), NOW()); Store.commit(['shopper']); },
   startDone: function () { const U = D().U; U.on = true; U.alertsOn = true; (U.taste || (U.taste = blankTaste())).done = true; U.redo = false; UI.v.st = 'track'; UI.v.resume = false; say('Your feed is ready.'); Store.commit(['shopper']); go('home', true); },
   startOver: function (ds) {
@@ -2019,7 +2113,7 @@ const FLOW_ACT = {
     UI.v.sure = ''; UI.v.st = 'track'; UI.v.size = {}; UI.v.f = null; UI.v.wl = 'all'; D().U = seedShopper(); Store.commit(['shopper']); go('home');
   },
   logOut: function () { const U = D().U; U.acct = null; say('Logged out. Your wishlist stays on this phone.'); Store.commit(['shopper']); },
-  save: function (ds) { const U = D().U, on = savePiece(D(), ds.v); if (!on) U.lists.forEach(function (l) { const i = l.items.indexOf(ds.v); if (i >= 0) l.items.splice(i, 1); }); say(on ? 'Saved. We’re watching its price and stock.' : 'Taken off your wishlist.'); Store.commit(['shopper', 'trade']); },
+  save: function (ds) { const U = D().U, on = savePiece(D(), ds.v); if (on && !U.acct && !U.asked) { UI.v.cap = ds.v; UI.v.capVal = ''; } if (!on) U.lists.forEach(function (l) { const i = l.items.indexOf(ds.v); if (i >= 0) l.items.splice(i, 1); }); say(on ? 'Saved. We’re watching its price and stock.' : 'Taken off your wishlist.'); Store.commit(['shopper', 'trade']); },
   sizeAlert: function (ds) { const U = D().U, p = PIECE[ds.v]; if (!p) return; const z = chosen(p), i = U.sizeAlerts.map(function (q) { return q.p + '|' + q.z; }).indexOf(p.id + '|' + z); if (i >= 0) { U.sizeAlerts.splice(i, 1); say('Alert removed.'); } else { U.sizeAlerts.push({ p: p.id, z: z, t: NOW() }); if (!savedOf(p.id)) savePiece(D(), p.id); say('Alert set' + (p.sizing === 'one' ? '' : ' for size ' + z) + '. One nudge when it returns.'); } Store.commit(['shopper', 'trade']); },
   bagAdd: function (ds) { const p = PIECE[ds.v], U = D().U; if (!p) return; U.bag = [{ p: p.id, z: chosen(p) }]; Store.commit(['shopper']); go('checkout'); },
   bagOut: function () { const U = D().U, it = U.bag[0]; U.bag = []; U.promo = ''; Store.commit(['shopper']); go(it ? 'piece-' + it.p : 'home'); },
@@ -2169,7 +2263,7 @@ const ACT = {
   step: function (ds) { UI.v.step = +ds.v; show(true); },
 
   save: function (ds) { const on = savePiece(D(), ds.v); say(on ? 'Saved.' : 'Removed.'); Store.commit(['shopper', 'trade']); },
-  watch: function (ds) { const x = savedOf(ds.v); if (!x) { savePiece(D(), ds.v); say('Alert set. One nudge per move.'); Store.commit(['shopper', 'trade']); } else { x.bell = !x.bell; say(x.bell ? 'Alert set. One nudge per move.' : 'Alerts off for this piece.'); Store.commit(['shopper']); } },
+  watch: function (ds) { const x = savedOf(ds.v); if (!x) { savePiece(D(), ds.v); if (!D().U.acct && !D().U.asked) { UI.v.cap = ds.v; UI.v.capVal = ''; } say('Alert set. One nudge per move.'); Store.commit(['shopper', 'trade']); } else { x.bell = !x.bell; say(x.bell ? 'Alert set. One nudge per move.' : 'Alerts off for this piece.'); Store.commit(['shopper']); } },
   bell: function (ds) { const x = savedOf(ds.v); if (x) { x.bell = !x.bell; Store.commit(['shopper']); } },
   pieceRule: function (ds) { const x = savedOf(ds.p); if (x) { x.rule = ds.v; Store.commit(['shopper']); } },
   see: function (ds) { D().U.see = ds.v; Store.commit(['shopper']); },
