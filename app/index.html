@@ -496,6 +496,52 @@ button.offer{width:100%;text-align:left;font:inherit;color:inherit}
 .cgrid .btile .pic{height:auto;aspect-ratio:1/1}
 .item>button.xbtn{color:var(--faint)}
 
+
+.tabs a{position:relative}
+.tdot{position:absolute;top:9px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--ribbon)}
+.goal{margin-top:20px;gap:0}
+.goal .qbar{margin:10px 0 8px}
+
+
+:root{--a1:#FFFFFF;--a2:#F3F4F6;--lift:0 14px 28px -22px rgba(24,28,52,.34);--lift-s:0 4px 10px -8px rgba(24,28,52,.28)}
+.screen{background:linear-gradient(180deg,var(--a1),var(--a2))}
+.screen.night{background:radial-gradient(130% 78% at 50% -8%,var(--n2),var(--n1) 74%)}
+.disp{font-weight:700;font-size:34px;line-height:36px;letter-spacing:-.04em}
+.sec .title,.fold summary .title{font-weight:700;letter-spacing:-.03em}
+
+.plate,.group,.facts,.block,.offer,.bt{background:#fff;border:1px solid rgba(18,20,28,.09);box-shadow:none}
+.btn.line,.chip>span,.opt,.pane{background:#fff;border:1px solid rgba(18,20,28,.13);box-shadow:none}
+.chip[aria-pressed=true]>span,.opt[aria-pressed=true],.bt[aria-pressed=true]{background:#111318;color:#fff;border-color:transparent}
+.btn.rib{background:#111318;box-shadow:0 10px 20px -14px rgba(17,19,28,.8)}
+
+.pc .pic,.rail .pc .pic{height:auto;aspect-ratio:3/4;border-radius:20px;align-items:flex-start;background:linear-gradient(172deg,var(--s1),var(--s2));box-shadow:none}
+.pc .pic>.shape{width:84%;height:auto;margin-top:7%}
+.rail .pc{flex-basis:168px}
+.pc .cap{position:absolute;left:0;right:0;bottom:0;padding:9px 12px 10px;display:flex;flex-direction:column;gap:0;text-align:left;background:rgba(255,255,255,.72);border-top:1px solid rgba(255,255,255,.85);color:var(--ink)}
+.pc .cap .fine{color:var(--soft)}
+.pc .cap s{color:var(--faint)}
+.pc .cap .small.b{-webkit-line-clamp:1}
+.pc .flag{top:8px;bottom:auto;left:8px;background:#111318}
+.pc .flag.good{background:var(--good)}
+.heart{background:rgba(255,255,255,.9);border-color:rgba(255,255,255,.9)}
+.btile .pic,.cgrid .btile .pic,.item .pic,.wall .pic,.bt .pic{background:linear-gradient(172deg,var(--s1),var(--s2));box-shadow:none}
+.btile .pic{height:132px;border-radius:20px}
+.brail .btile{flex-basis:124px}
+.cgrid .btile .pic{height:auto;aspect-ratio:1/1}
+
+.feature.hero{display:block;position:relative;height:452px;margin:14px -16px 0;border:0;border-radius:0;box-shadow:none;background:linear-gradient(172deg,var(--s1),var(--s2))}
+.feature.hero .pic{position:absolute;inset:8px 0 118px;width:auto;height:auto;border-radius:0}
+.feature.hero .pic .shape{width:auto;height:84%}
+.hero-big{position:absolute;left:16px;top:14px;font:700 76px/66px var(--font);letter-spacing:-.06em;color:rgba(17,19,28,.88)}
+.feature.hero .txt{position:absolute;left:12px;right:12px;bottom:12px;padding:14px 16px 16px;border-radius:24px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 var(--glass-hi),var(--lift);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.feature.hero .title{font-size:22px;line-height:26px;font-weight:700}
+
+.window{height:min(470px,56vh)}
+.sheet{background:rgba(255,255,255,.78)}
+.sheet h1.title{font-size:28px;line-height:32px;font-weight:700;letter-spacing:-.035em}
+.pline .now{font-size:26px;line-height:30px;font-weight:700}
+.feature .txt{background:#fff}
+
 .stage{justify-content:center}
 </style>
 </head>
@@ -909,8 +955,9 @@ function forYou(S, now) {
     else if (t.first === 'new') extra = clamp(1 - ageOf(W, x.p) / 45, 0, 1);
     else if (t.first === 'rare') extra = x.p.star ? 1 : 0.2;
     else if (t.first === 'returns') extra = lead.s.retFree ? 1 : 0;
+    x.earn = lead.total * (lead.s.cut || 0) * (lead.s.conv || 0.03) / 100;   
     x.mine = tasteOf(U, x.p) * 0.62 + x.parts[1] * 0.1 + x.parts[2] * 0.13 + extra * 0.15; return x;
-  }).sort(function (a, b) { return b.mine - a.mine || a.b.lead.total - b.b.lead.total; });
+  }).map(function (x, i, all) { if (!i) all.top = Math.max.apply(null, all.map(function (y) { return y.earn; }).concat([0.01])); x.mine = x.mine * 0.85 + x.earn / all.top * 0.15; return x; }).sort(function (a, b) { return b.mine - a.mine || a.b.lead.total - b.b.lead.total; });
   const out = [];
   while (pool.length) {
     let i = 0; const a = out[out.length - 1], b = out[out.length - 2];
@@ -1276,7 +1323,7 @@ const BOX = { loafer: [16, 186, 86, 152], sneaker: [24, 182, 66, 158], boot: [46
 function lit(p) {
   const t = TONE[p.col] || TONE.black, h = t[3] < 0 ? DARK_HUES[(+p.id.slice(1) || 0) % DARK_HUES.length] : t[3], s = t[4], deep = t[5];
   const c = function (dh, sat, l) { return 'hsl(' + ((h + dh) % 360) + ',' + Math.round(sat) + '%,' + l + '%)'; };
-  return '--s1:' + c(0, s, deep ? 80 : 88) + ';--s2:' + c(16, s + 6, deep ? 62 : 72) + ';--a1:' + c(0, s * 0.5, 94) + ';--a2:' + c(16, s * 0.6, 86) + ';--n1:' + c(0, Math.min(s, 22), 7) + ';--n2:' + c(16, Math.min(s + 4, 30), 22);
+  return '--s1:' + c(0, s * 0.5, deep ? 82 : 89) + ';--s2:' + c(16, s * 0.55 + 2, deep ? 66 : 75) + ';--a1:' + c(0, s * 0.5, 94) + ';--a2:' + c(16, s * 0.6, 86) + ';--n1:' + c(0, Math.min(s, 22), 7) + ';--n2:' + c(16, Math.min(s + 4, 30), 22);
 }
 function paints() {
   if (document.getElementById('paints')) return;
@@ -1375,7 +1422,7 @@ function vAfter(kind) {
   const k = UI.v.last, p = k && PIECE[k.p]; if (!p) return lost('All settled.');
   const name = STORE[k.s].own ? p.brand : STORE[k.s].name, lab = '<span class="lab soft">' + esc(p.name + (p.sizing === 'one' ? '' : ', ' + k.z)) + '</span>';
   return screen(bar('<span class="gap"></span>'), '<div class="pad">' + lab + (kind === 'noted'
-    ? '<h1 class="disp" style="margin-top:4px">Order saved.</h1><p style="margin:8px 0 0">Alerts for this piece are off. ' + esc(name) + ' will email your tracking. If anything goes wrong, tell us from the order and we chase them.</p>' + wonHtml(k.p) + moreFromBrands(p) + '<a class="btn rib push" href="#home">Keep shopping</a><a class="btn line" style="margin-top:8px" href="#orders">See your orders</a>'
+    ? '<h1 class="disp" style="margin-top:4px">Order saved.</h1><p style="margin:8px 0 0">Alerts for this piece are off. ' + esc(name) + ' will email your tracking. If anything goes wrong, tell us from the order and we chase them.</p>' + wonHtml(k.p) + moreFromBrands(p) + '<a class="btn line push" href="#home">Keep shopping</a><a class="ul" style="align-self:center" href="#orders"><span>See your orders</span></a>'
     : '<h1 class="disp" style="margin-top:4px">No rush.</h1><p style="margin:8px 0 24px">It’s saved. We keep watching every store and tell you when the price moves.</p><a class="btn line push" href="#saved">Open your wishlist</a>') + '</div>');
 }
 
@@ -1557,7 +1604,7 @@ function grow(U) {
   add('acct', null); add('track', null); add('push', null); add('sz', {}); add('mine', true); add('lists', []); add('ln', 1);
   add('sizeAlerts', []); add('searches', []); add('recent', []); add('seen', []); add('cur', 'USD'); add('land', 'US');
   add('mail', { stock: true, drops: true, offers: true, promos: false, newin: true, edit: false }); add('personal', true);
-  add('addr', { name: 'Sample Shopper', line: '1 Test Street', city: 'Portland', zip: '97201' }); add('promo', ''); add('taste', null); add('sized', !!U.on); add('asked', false);
+  add('addr', { name: 'Sample Shopper', line: '1 Test Street', city: 'Portland', zip: '97201' }); add('promo', ''); add('taste', null); add('sized', !!U.on); add('asked', false); add('dropDay', -1);
   if (U.taste && U.taste.done && !U.taste.ans) U.taste.ans = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];   
   if (U.on && U.track === null) U.on = false;        
   if (U.on && !(U.taste && U.taste.done)) { U.on = false; U.redo = true; }   
@@ -1574,7 +1621,7 @@ const ask = function (text) { return '<button type="button" class="chip" data-a=
 function card(p, b, why) {
   const d = D(), lead = b.lead; if (!lead) return '';
   const was = wasOf(d, p, lead.total), sv = !!savedOf(p.id);
-  return '<div class="pc"><a href="#piece-' + p.id + '"><span class="pic" style="' + lit(p) + '">' + pic(p, 120) + (offOf(was, lead.total) >= 10 ? '<span class="flag">' + offOf(was, lead.total) + '% off</span>' : '') + '</span><span class="fine soft">' + esc(p.brand) + '</span><span class="small b">' + esc(p.name) + '</span><span class="small">' + (was ? '<s class="soft">' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b></span><span class="fine soft">From ' + esc(lead.name) + '</span>' + stockOf(p, b) + (why ? '<span class="fine why">' + esc(why) + '</span>' : '') + '</a>' +
+  return '<div class="pc"><a href="#piece-' + p.id + '"><span class="pic" style="' + lit(p) + '">' + pic(p, 120) + (offOf(was, lead.total) >= 10 ? '<span class="flag">' + offOf(was, lead.total) + '% off</span>' : '') + '<span class="cap"><span class="fine">' + esc(p.brand) + '</span><span class="small b">' + esc(p.name) + '</span><span class="small">' + (was ? '<s>' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b></span></span></span><span class="fine soft">From ' + esc(lead.name) + '</span>' + stockOf(p, b) + (why ? '<span class="fine why">' + esc(why) + '</span>' : '') + '</a>' +
     '<button type="button" class="heart" data-a="save" data-v="' + p.id + '" aria-pressed="' + sv + '" aria-label="' + (sv ? 'Take ' + esc(p.name) + ' off your wishlist' : 'Save ' + esc(p.name)) + '">' + ico('heart', sv) + '</button></div>';
 }
 const rail = function (list, key) { return '<div class="rail" data-keepx="' + key + '">' + list.map(function (x) { return card(x.p, x.b); }).join('') + '</div>'; };
@@ -1623,6 +1670,9 @@ function savedHtml(T) {
   return '<a class="block won" href="#orders" style="margin-top:16px"><span class="lab soft">Your savings</span>' + (all.n ? '<span class="price num">' + usd(all.sum) + '</span><span class="fine soft">Kept under full price across ' + plural(all.n, 'order') + '.</span>' : '<span class="small" style="margin-top:4px">Nothing yet. What you keep under full price adds up here.</span>') + '</a>';
 }
 
+
+const dropDay = function (now) { return Math.floor((now - new Date().getTimezoneOffset() - 540) / DAYMIN); };
+const dropLeft = function (now) { const m = (now - new Date().getTimezoneOffset() - 540) % DAYMIN; return DAYMIN - (m < 0 ? m + DAYMIN : m); };
 const offOf = function (was, t) { return was ? Math.round((was - t) / was * 100) : 0; };
 
 const whyOnce = function (U) { const seen = {}; return function (p) { const w = whyOf(U, p); if (!w || seen[w]) return ''; seen[w] = 1; return w; }; };
@@ -1651,7 +1701,10 @@ function startPicks(title, drops) {
 }
 function moreFromBrands(p) {
   const d = D(), U = d.U, list = rank(d, NOW()).filter(function (x) { return x.p.id !== p.id && x.p.shape !== p.shape && x.b.rib && !barred(U, x.p) && (x.p.brand === p.brand || U.follow.indexOf(x.p.brand) >= 0); }).slice(0, 6);
-  return list.length ? sec('More from your brands') + rail(list, 'r-with') + '<span style="height:24px;flex:none"></span>' : '';
+  if (!list.length) return '';
+  const x = list[0], lead = x.b.rib, was = wasOf(d, x.p, lead.total);
+  return '<a class="feature" href="#piece-' + x.p.id + '" style="margin-top:20px;' + lit(x.p) + '"><span class="pic">' + pic(x.p, 150) + '</span><span class="txt"><span class="fine soft">Next from your brands</span><span class="title">' + esc(x.p.brand) + ' ' + esc(x.p.name.toLowerCase()) + '</span><span class="small">' + (was ? '<s class="soft num">' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b> at ' + esc(lead.name) + '</span></span></a><button type="button" class="btn rib" style="margin-top:8px" data-a="leave" data-v="' + x.p.id + '" data-s="' + lead.sid + '">' + (was ? 'Save ' + usd(was - lead.total) + ' at ' + esc(lead.name) : 'Shop at ' + esc(lead.name)) + '</button>' +
+    (list.length > 1 ? sec('More from your brands') + rail(list.slice(1), 'r-with') : '') + '<span style="height:24px;flex:none"></span>';
 }
 function bestLine(d, p, i, now) {
   const b = bestFor(d.W, d.U, p, now), lead = b.rib || b.lead, mv = moveWord(d.W, p.id, i), up = /^(Up|New)/.test(mv) ? mv : '';
@@ -1663,12 +1716,22 @@ function guideFrom(g) {
   const l = rank(D(), NOW()).filter(function (x) { return g.pick(x.p) && x.b.lead; }); if (!l.length) return '';
   return '<span class="fine b">' + plural(l.length, 'piece') + ' from ' + usd(Math.min.apply(null, l.map(function (x) { return x.b.lead.total; }))) + '</span>';
 }
+
+function vShared(a) {
+  const d = D(), U = d.U, now = NOW();
+  const list = String(a || '').split(/[-.]/).filter(function (id, i, all) { return PIECE[id] && all.indexOf(id) === i; }).slice(0, 24).map(function (id) { return { p: PIECE[id], b: bestFor(d.W, U, PIECE[id], now) }; }).filter(function (x) { return x.b.lead && isLive(d.W, x.p, now); });
+  if (!list.length) return lost('This page has moved.');
+  const open = list.filter(function (x) { return !savedOf(x.p.id); }).length;
+  return screen(bar(U.on ? lnk('saved', 'Back') : '<span class="brandmark">' + goat(28) + '<span class="wm">ASTRAG</span></span>', '', U.on ? barT('Shared wishlist') : ''), '<div class="pad"><h1 class="disp">A wishlist, shared with you</h1><p class="sub">' + plural(list.length, 'piece') + ' at today’s lowest price, from stores we check.</p><div class="grid" style="margin-top:16px">' + list.map(function (x) { return card(x.p, x.b); }).join('') + '</div>' +
+    (open ? '<button type="button" class="btn rib" style="margin-top:20px" data-a="saveAll" data-v="' + list.map(function (x) { return x.p.id; }).join('.') + '">Save ' + (open === list.length ? 'all ' + list.length : 'the other ' + open) + ' to my wishlist</button>' : '') +
+    (U.on ? '' : '<a class="btn line" style="margin-top:8px" href="#home">Build my own feed</a>') + '</div>');
+}
 function mainBar() {
   const U = D().U, n = U.alerts.filter(function (a) { return !a.read; }).length;
   return bar('<a class="brandmark" href="#home" aria-label="ASTRAG, home">' + goat(28) + '<span class="wm">ASTRAG</span></a>',
     '<span class="bar-r"><a class="pill ic" href="#alerts" aria-label="Alerts' + (n ? ', ' + n + ' new' : '') + '">' + ico('bell') + count(n) + '</a><a class="pill ic" href="#you" aria-label="Your account">' + ico('you') + '</a></span>');
 }
-function tabs(cur) { return '<nav class="tabs" aria-label="Main">' + [['home', 'Home', 'home'], ['brands', 'Brands', 'brands'], ['search', 'Search', 'search'], ['saved', 'Wishlist', 'heart']].map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === cur ? ' aria-current="page"' : '') + '>' + ico(t[2]) + '<span>' + t[1] + '</span></a>'; }).join('') + '</nav>'; }
+function tabs(cur) { const U = D().U, fresh = cur !== 'home' && U.on && U.dropDay !== dropDay(NOW()); return '<nav class="tabs" aria-label="Main">' + [['home', 'Home', 'home'], ['brands', 'Brands', 'brands'], ['search', 'Search', 'search'], ['saved', 'Wishlist', 'heart']].map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === cur ? ' aria-current="page"' : '') + '>' + ico(t[2]) + '<span>' + t[1] + '</span>' + (fresh && t[0] === 'home' ? '<i class="tdot" aria-hidden="true"></i><span class="vh">, five new pieces today</span>' : '') + '</a>'; }).join('') + '</nav>'; }
 
 
 function vStart() {
@@ -1719,18 +1782,25 @@ function vHome() {
   const byId = {}; rank(d, now).forEach(function (x) { byId[x.p.id] = x; });
   const seen = U.seen.filter(function (id) { return byId[id] && byId[id].b.lead && U.bought.indexOf(id) < 0; }).slice(0, 8).map(function (id) { return byId[id]; });
   
-  const strip = [[drops.length, 'price drop', 'price drops', 'list-sale'], [newN, 'new piece', 'new pieces', 'list-follow'], [moved, 'saved piece is cheaper', 'saved pieces are cheaper', 'saved']].filter(function (c) { return c[0] > 0; }).map(function (c) { return '<a class="chip" href="#' + c[3] + '"><span>' + c[0] + ' ' + (c[0] === 1 ? c[1] : c[2]) + '</span></a>'; }).join('');
+  const strip = [[drops.length, 'price drop', 'price drops', 'list-sale'], [newN, 'new piece', 'new pieces', 'list-follow'], [moved, 'saved piece is cheaper', 'saved pieces are cheaper', 'saved'], [moved ? 0 : U.saved.length, 'piece watched', 'pieces watched', 'saved']].filter(function (c) { return c[0] > 0; }).map(function (c) { return '<a class="chip" href="#' + c[3] + '"><span>' + c[0] + ' ' + (c[0] === 1 ? c[1] : c[2]) + '</span></a>'; }).join('');
   const hero = drops[0], rest = drops.slice(1, 5);
+  
+  const day = dropDay(now), hrs = Math.ceil(dropLeft(now) / 60); U.dropDay = day;
+  const five = feed.filter(function (x) { return own(x) && x.b.rib && U.bought.indexOf(x.p.id) < 0 && (!hero || x.p.id !== hero.p.id); }).sort(function (a, b) { return hashStr(a.p.id + ':' + day) - hashStr(b.p.id + ':' + day); }).slice(0, 5);
+  const goal = U.saved.length >= 3 ? '' : '<section class="block goal"><span class="small b">Save 3 pieces and we watch every store for you</span><div class="qbar" aria-hidden="true"><i style="width:' + Math.round(U.saved.length / 3 * 100) + '%"></i></div><span class="fine soft">' + U.saved.length + ' of 3 saved. Tap the heart on anything you would buy at a better price.</span></section>';
+  const adOn = d.W.st.ng === 'live', ad = adOn ? feed.slice(6).filter(function (x) { return x.b.lead && x.b.lead.sid === 'ng'; })[0] || null : null;
+  const picks = feed.slice(0, ad ? 5 : 6); if (ad) picks.splice(2, 0, ad);
   const heroHtml = !hero ? '' : (function () {
     const p = hero.p, lead = hero.b.lead, was = wasOf(d, p, lead.total), off = offOf(was, lead.total);
-    return '<a class="feature hero" href="#piece-' + p.id + '" style="' + lit(p) + '"><span class="pic">' + pic(p, 170) + '</span><span class="txt"><span class="fine soft">Biggest drop on your brands</span><span class="title">' + esc(p.brand) + ' ' + esc(p.name.toLowerCase()) + '</span><span class="small">' + (was ? '<s class="soft num">' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b> at ' + esc(lead.name) + '</span>' + (was ? '<span class="hero-save">Save ' + usd(was - lead.total) + (off ? ', ' + off + '% off' : '') + '</span>' : '') + '</span></a>';
+    return '<a class="feature hero" href="#piece-' + p.id + '" style="' + lit(p) + '">' + (off >= 5 ? '<span class="hero-big" aria-hidden="true">' + off + '%<br>off</span>' : '') + '<span class="pic">' + pic(p, 170) + '</span><span class="txt"><span class="fine soft">Biggest drop on your brands</span><span class="title">' + esc(p.brand) + ' ' + esc(p.name.toLowerCase()) + '</span><span class="small">' + (was ? '<s class="soft num">' + usd(was) + '</s> ' : '') + '<b class="b num">' + usd(lead.total) + '</b> at ' + esc(lead.name) + '</span>' + (was ? '<span class="hero-save">Save ' + usd(was - lead.total) + (off ? ', ' + off + '% off' : '') + '</span>' : '') + '</span></a>';
   })();
   const banner = d.W.st.ng === 'live' ? '<a class="banner" href="#list-s-ng" style="margin-top:24px;' + lit(PIECE.p02) + '"><span class="txt"><span class="fine soft">Sponsored</span><span class="title">Northgate, the autumn floor</span><span class="small">Loafers, knits and coats from an authorised stockist.</span></span><span class="pic">' + pic(PIECE.p02, 110) + '</span></a>' : '';
   return screen(mainBar(), '<div class="pad"><div class="youhead"><h1 class="disp">Your feed</h1><a class="ul" href="#taste"><span>Edit taste</span></a></div>' + (strip ? '<div class="fbar now">' + strip + '</div>' : '') + heroHtml +
+    (five.length > 2 ? sec('Today’s five') + '<p class="fine soft" style="margin:-6px 0 10px">From your brands, new every day at 9:00. Next five in ' + (hrs <= 1 ? 'under an hour' : hrs + ' h') + '.</p>' + rail(five, 'r-day') : '') + goal +
     (rest.length > 1 ? sec('Price drops from your brands', 'list-sale') + '<div class="grid">' + rest.map(function (x) { return card(x.p, x.b); }).join('') + '</div>' : '') +
     setupCard(U) +
     (seen.length ? sec('Still thinking about it?', 'list-seen') + rail(seen, 'r-seen') : '') +
-    sec('Picked for you', feed.length > 6 ? 'list-you' : '') + (line ? '<p class="fine soft" style="margin:-6px 0 10px">' + esc(line) + '</p>' : '') + (feed.length ? '<div class="grid">' + feed.slice(0, 6).map(function (x) { return card(x.p, x.b, why(x.p)); }).join('') + '</div>' + (feed.length > 6 ? '<a class="btn line" style="margin-top:16px" href="#list-you">See all ' + feed.length + ' pieces</a>' : '') : '<div class="plate" style="gap:6px"><p class="title">Nothing fits every answer right now</p><p class="small">Loosen one answer and the feed fills up.</p><a class="btn line" href="#taste">Edit taste</a></div>') +
+    sec('Picked for you', feed.length > 6 ? 'list-you' : '') + (line ? '<p class="fine soft" style="margin:-6px 0 10px">' + esc(line) + '</p>' : '') + (feed.length ? '<div class="grid">' + picks.map(function (x) { return card(x.p, x.b, x === ad ? 'Sponsored by Northgate' : why(x.p)); }).join('') + '</div>' + (feed.length > 6 ? '<a class="btn line" style="margin-top:16px" href="#list-you">See all ' + feed.length + ' pieces</a>' : '') : '<div class="plate" style="gap:6px"><p class="title">Nothing fits every answer right now</p><p class="small">Loosen one answer and the feed fills up.</p><a class="btn line" href="#taste">Edit taste</a></div>') +
     (fresh.length ? sec('New from your brands', 'list-follow') + rail(fresh, 'r-new') : '') +
     sec('Your top ' + (sb.mine.length > 1 ? sb.mine.length + ' ' : '') + 'brands', 'brands', 'All brands') + (sb.mine.length ? '<div class="rail brail" data-keepx="r-b">' + sb.mine.map(function (n, i) { return brandTile(n, U, themesOf(n), i + 1); }).join('') + '</div>' : '<a class="pane all" href="#brands"><span>Pick your top brands</span>' + ico('next') + '</a>') +
     (sugg.length ? sec('Brands you might like', 'brands') + '<div class="rail brail" data-keepx="r-s">' + sugg.map(function (x) { return brandTile(x[0], U, fitWord(x[1])); }).join('') + '</div>' : '') +
@@ -1891,7 +1961,7 @@ function vPiece(pid) {
   const others = BRANDS.filter(function (n) { return n !== p.brand && PIECES.some(function (x) { return x.brand === n && x.shape === p.shape; }); });
   const foot = '<div class="foot">' + (!rib ? '<button type="button" class="btn rib grow" data-a="sizeAlert" data-v="' + pid + '">' + (sizeSet ? 'Alert set' : 'Alert me') + '</button>' : rib.direct && PAY_IN_APP ? '<button type="button" class="btn rib grow" data-a="bagAdd" data-v="' + pid + '">Buy now</button>' : '<button type="button" class="btn rib grow" data-a="leave" data-v="' + pid + '" data-s="' + rib.sid + '">' + (was ? 'Save ' + usd(was - rib.total) + ' at ' + esc(rib.name) : 'Shop at ' + esc(rib.name)) + '</button>') +
     '<button type="button" class="btn line round" data-a="watch" data-v="' + pid + '" aria-pressed="' + watching + '" aria-label="Alert me when the price drops">' + ico('bell', watching) + '</button></div>';
-  return screen(bar(lnk(back, 'Back'), heart), gal + '<div class="sheet">' + head + price + sizes + plate + (rib ? verdictHtml(tr) : '') + proof + savedNote +
+  return screen(bar(lnk(back, 'Back'), heart), gal + '<div class="sheet">' + head + price + sizes + plate + (rib ? verdictHtml(tr) : '') + proof + savedNote + (sv || !rib ? '' : '<button type="button" class="btn line" style="margin-top:12px" data-a="save" data-v="' + pid + '">' + ico('heart') + 'Save and get the drop</button>') +
     '<div class="links3"><a class="ul" href="#stores-' + pid + '"><span>Compare ' + rows.length + (rows.length === 1 ? ' price' : ' prices') + '</span></a><a class="ul" href="#seller-' + lead.sid + '"><span>Seller details</span></a><a class="ul" href="#list-like-' + pid + '"><span>More like this</span></a></div>' +
     sec('Compare prices') + '<div class="offers">' + rows.slice(0, 5).map(offer).join('') + '</div>' + (rows.length > 5 ? '<a class="pane all" style="margin-top:8px" href="#stores-' + pid + '"><span>See ' + (rows.length - 5) + ' more ' + (rows.length - 5 === 1 ? 'price' : 'prices') + '</span>' + ico('next') + '</a>' : '') +
     '<p class="fine soft" style="margin-top:10px">Every total includes delivery and duties. Stores pay us a commission when you buy.</p>' +
@@ -1946,7 +2016,7 @@ function vSaved() {
     else if (x.back && now - x.back < 3 * DAYMIN) { word = 'Back in stock'; cls = 'good'; }
     else if (x.at && t < x.at) { word = 'Price dropped ' + Math.max(1, Math.round((x.at - t) / x.at * 100)) + '%'; cls = 'good'; }
     else if (fewOf(b)) word = 'Low stock';
-    return '<div class="pc"><a href="#piece-' + id + '"><span class="pic" style="' + lit(p) + '">' + pic(p, 120) + (word ? '<span class="flag ' + cls + '">' + word + '</span>' : '') + '</span><span class="fine soft">' + esc(p.brand) + '</span><span class="small b">' + esc(p.name) + '</span><span class="small">' + (rib ? '<b class="b num">' + usd(t) + '</b>' : '<span class="soft">No price right now</span>') + '</span><span class="fine soft">' + (rib ? 'From ' + esc(rib.name) : 'We’re watching') + '</span></a>' +
+    return '<div class="pc"><a href="#piece-' + id + '"><span class="pic" style="' + lit(p) + '">' + pic(p, 120) + (word ? '<span class="flag ' + cls + '">' + word + '</span>' : '') + '<span class="cap"><span class="fine">' + esc(p.brand) + '</span><span class="small b">' + esc(p.name) + '</span><span class="small">' + (rib ? '<b class="b num">' + usd(t) + '</b>' : 'No price right now') + '</span></span></span><span class="fine soft">' + (rib ? 'From ' + esc(rib.name) : 'We’re watching') + '</span></a>' +
       (cur ? '<button type="button" class="heart" data-a="listTog" data-l="' + cur.id + '" data-p="' + id + '" aria-label="Take ' + esc(p.name) + ' out of this list">' + ico('close') + '</button>' : '<button type="button" class="heart" data-a="save" data-v="' + id + '" aria-pressed="true" aria-label="Take ' + esc(p.name) + ' off your wishlist">' + ico('heart', true) + '</button>') +
       '<span class="pc-acts"><button type="button" class="ul" data-a="bell" data-v="' + id + '" aria-pressed="' + !!x.bell + '"><span>' + (x.bell ? 'Alerts on' : 'Alerts off') + '</span></button>' + (cur ? '' : '<a class="ul" href="#lists-' + id + '"><span>Add to list</span></a>') + '</span></div>';
   }).join('');
@@ -1954,7 +2024,7 @@ function vSaved() {
   const make = '<div class="newlist"><div class="field grow"><input id="ln" type="text" maxlength="24" autocomplete="off" placeholder="Name a new list" aria-label="Name a new list"></div><button type="button" class="btn line" data-a="listNew">Create</button></div>';
   return screen(bar('<a class="brandmark" href="#home" aria-label="ASTRAG, home">' + goat(28) + '<span class="wm">ASTRAG</span></a>', '<span class="bar-r"><a class="pill ic" href="#alerts" aria-label="Alerts' + (n ? ', ' + n + ' new' : '') + '">' + ico('bell') + count(n) + '</a><a class="pill ic" href="#you" aria-label="Your account">' + ico('you') + '</a></span>'),
     '<div class="pad"><h1 class="disp">' + (cur ? esc(cur.name) : 'Wishlist') + '</h1><p class="sub">' + (cur ? cur.items.length + (cur.items.length === 1 ? ' piece' : ' pieces') + ' in this list.' : 'Save a piece and we watch its price and its stock.') + '</p>' + chipsL + (!U.acct && U.saved.length && !cur ? '<div class="block savedb" style="margin-top:8px"><span class="small b">Drops on these have nowhere to go yet</span><button type="button" class="btn line sm" data-a="capOpen" data-v="x">Add email</button></div>' : '') +
-    (cards ? '<div class="grid" style="margin-top:8px">' + cards + '</div>' : '<div class="plate" style="margin-top:12px;gap:6px"><p class="title">' + (cur ? 'Nothing in this list yet.' : 'Nothing saved yet.') + '</p><p class="small">' + (cur ? 'Open a saved piece and choose “Add to list”.' : 'Tap the heart on any piece. We tell you when its price drops or its size returns.') + '</p>' + '</div>' + (cur ? '' : startPicks('Most saved from your brands'))) +
+    (cards ? '<div class="grid" style="margin-top:8px">' + cards + '</div><button type="button" class="btn line" style="margin-top:16px" data-a="share" data-v="' + ids.filter(function (id) { return PIECE[id]; }).join('-') + '">' + (cur ? 'Share this list' : 'Share this wishlist') + '</button>' : '<div class="plate" style="margin-top:12px;gap:6px"><p class="title">' + (cur ? 'Nothing in this list yet.' : 'Nothing saved yet.') + '</p><p class="small">' + (cur ? 'Open a saved piece and choose “Add to list”.' : 'Tap the heart on any piece. We tell you when its price drops or its size returns.') + '</p>' + '</div>' + (cur ? '' : startPicks('Most saved from your brands'))) +
     (cur ? (UI.v.sure2 === cur.id ? '<div style="display:flex;gap:24px;margin-top:16px"><button type="button" class="ul" data-a="listDrop" data-v="' + cur.id + '"><span>Yes, delete the list</span></button><button type="button" class="ul" data-a="listAsk" data-v=""><span>Keep it</span></button></div>' : '<button type="button" class="ul" data-a="listAsk" data-v="' + cur.id + '" style="align-self:flex-start;margin-top:16px"><span>Delete this list</span></button>') : (U.saved.length || U.lists.length ? '<span class="lab soft" style="margin-top:28px">Lists</span>' + make + '<p class="fine soft" style="margin-top:8px">Group saved pieces your way: one for shoes, one for a trip.</p>' : '')) + '</div>', tabs('saved'));
 }
 function vLists(pid) {
@@ -1980,7 +2050,7 @@ function vCheckout() {
 
 
 const FAQ = [
-  ['Your feed', [['How is my feed made?', 'From your top brands and your ten answers: the looks you like, what you wear, the colours you reach for, your budget. Nothing you said no to is shown, and no store can pay to be in it.'], ['Can I change my answers?', 'Yes. Account, then My taste. The feed changes straight away.'], ['Can I change my brands?', 'Yes, under Brands. Keep 5 to 11. Your first pick counts most.']]],
+  ['Your feed', [['How is my feed made?', 'From your top brands and your ten answers: the looks you like, what you wear, the colours you reach for, your budget. Nothing you said no to is shown. A sponsored piece is always labelled.'], ['Can I change my answers?', 'Yes. Account, then My taste. The feed changes straight away.'], ['Can I change my brands?', 'Yes, under Brands. Keep 5 to 11. Your first pick counts most.']]],
   ['Orders', [['Where is my order?', 'The store ships it and sends the tracking number, which shows on the order here as soon as they pass it on. If it runs late, say so from the order and we chase the store.'], ['Can I cancel or change it?', 'Ask the store named on the order as early as you can. If they have not answered in a day, tell us from the order and we step in.'], ['It came damaged, or it is the wrong piece', 'Tell us from the order. We take it up with the store and stay on it.']]],
   ['Returns and refunds', [['How do I send something back?', 'Each store takes its own returns. Its window, and who pays for the label, are on the product page before you buy.'], ['Where is my refund?', 'The store you bought from refunds you, by its own policy. If it drags, tell us from the order and we chase it.']]],
   ['Delivery', [['Who delivers it?', 'The store, with the courier it uses. We do not pick the courier.'], ['What does delivery cost?', 'Each store sets its own. We add it to every price you see, so the total is what you pay.'], ['Duties and tax', 'Totals already include duties to you. A store that ships from another country is marked.']]],
@@ -1996,7 +2066,7 @@ function vYou() {
     savedHtml(d.T) + '<span class="lab soft" style="margin-top:20px">Shopping</span><div class="rows">' + row('see', 'Search for', U.see === 'm' ? 'Menswear' : 'Womenswear') + row('sizes', 'My sizes', 'Shoes ' + U.shoe + ', clothes ' + U.cloth + (sized ? ', ' + sized + ' set apart' : '')) + row('money', 'Country and currency', land[1] + ', ' + U.cur) + row('taste', 'My taste', U.taste && U.taste.ans ? (U.taste.ans.length >= 10 ? 'Ten answers' : U.taste.ans.length + ' of 10 answered') : 'Not set') + row('brands', 'My top brands', U.follow.length === 1 ? '1 brand' : U.follow.length + ' brands') + row('searches', 'Saved searches', U.searches.length ? String(U.searches.length) : 'None') + row('hidden', 'Hidden stores', U.hide.length ? U.hide.length + ' hidden' : 'None') + '</div>' +
     '<span class="lab soft" style="margin-top:20px">Orders and alerts</span><div class="rows">' + row('orders', 'Orders', mine.length ? mine.length + (mine.length === 1 ? ' order' : ' orders') : 'None yet') + row('mail', 'Emails and notifications', on + ' of ' + MAIL.length + ' on') + row('rule', 'Price-drop rule', !U.alertsOn ? 'Off' : U.rule === 'any' ? 'Any drop' : '10% or more') + row('privacy', 'Personalisation', U.personal ? 'On' : 'Off') + '</div>' +
     '<span class="lab soft" style="margin-top:20px">Help</span><div class="rows">' + row('faq', 'Help centre', '') + row('help', 'Help with an order', '') + row('contact', 'Contact us', '') + row('terms', 'Terms and privacy', '') + row('stores', 'Stores we check', '') + '</div>' +
-    '<div class="block" style="margin-top:12px;gap:4px"><span class="small b">How we rank</span><p class="fine soft">Best match first, then what people save and buy. Stores pay us a commission when you buy. It never moves the Blue ribbon.</p></div>' +
+    '<div class="block" style="margin-top:12px;gap:4px"><span class="small b">How we rank</span><p class="fine soft">Best match first, then what people save and buy, then what a store pays us. Stores pay us a commission when you buy. It never moves the Blue ribbon.</p></div>' +
     (U.acct ? '<button type="button" class="ul" data-a="logOut" style="align-self:flex-start;margin-top:8px"><span>Log out</span></button>' : '') +
     (UI.v.sure === 'over' ? '<p class="fine" style="margin-top:8px">' + (U.acct ? 'Delete your account?' : 'Clear everything?') + ' Sizes, wishlist, lists and alerts are cleared. Orders stay with the stores.</p><div style="display:flex;gap:24px"><button type="button" class="ul" data-a="startOver" data-v="yes"><span>Yes, delete it</span></button><button type="button" class="ul" data-a="startOver" data-v="no"><span>Keep it</span></button></div>' : '<button type="button" class="ul bad" data-a="startOver" data-v="ask" style="align-self:flex-start"><span>' + (U.acct ? 'Delete account' : 'Clear my data') + '</span></button>') + '</div>');
 }
@@ -2011,7 +2081,7 @@ function vSub(name) {
   if (name === 'searches') return sub('Saved searches.', '', U.searches.length ? '<div class="rows" style="margin-top:16px">' + U.searches.map(function (q) { return '<div class="row"><button type="button" class="b" data-a="ask" data-v="' + esc(q) + '">' + esc(q) + '</button><button type="button" class="btn line sm" data-a="dropQ" data-v="' + esc(q) + '">Remove</button></div>'; }).join('') + '</div>' : '<p class="sub">Search for something, then choose “Save this search”.</p>');
   if (name === 'faq') return sub('Help centre.', '', FAQ.map(function (g, i) { return '<span class="lab soft" style="margin-top:18px">' + g[0] + '</span><div class="rows">' + g[1].map(function (qa, j) { const k = i + '-' + j, open = UI.v.faq === k; return '<div class="qa"><button type="button" class="row" data-a="faq" data-v="' + k + '" aria-expanded="' + open + '"><span>' + qa[0] + '</span>' + ico(open ? 'close' : 'next') + '</button>' + (open ? '<p class="small">' + qa[1] + '</p>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '<a class="btn line" style="margin-top:20px" href="#contact">Contact us</a>');
   if (name === 'contact') return sub('Contact us.', '', '<p class="sub">The help centre answers most things at once. For an order, start from the order so we have its details.</p><a class="btn rib" style="margin-top:20px" href="#help">Help with an order</a><a class="btn line" style="margin-top:8px" href="#faq">Read the help centre</a><p class="fine soft" style="margin-top:12px">For changes, tracking and returns the store named on your order answers fastest. If it does not answer in a day, we step in.</p>');
-  if (name === 'terms') return sub('Terms and privacy.', '', '<div class="block" style="margin-top:16px;gap:6px"><span class="small b">What ASTRAG is</span><p class="small">A place to find a piece and see every store’s total for it. You browse here and buy from the store, on its own site. The store ships it and takes it back.</p><span class="small b" style="margin-top:8px">How we earn</span><p class="small">Stores pay us a commission when you buy. It never changes a price, the order of offers, or the Blue ribbon.</p><span class="small b" style="margin-top:8px">What we keep</span><p class="small">Your sizes, wishlist, searches and orders, to run the app for you. Switch personalisation off under Account at any time. Delete your account and it is cleared.</p></div><p class="fine soft" style="margin-top:12px">Test wording. The finished app carries the full legal text.</p>');
+  if (name === 'terms') return sub('Terms and privacy.', '', '<div class="block" style="margin-top:16px;gap:6px"><span class="small b">What ASTRAG is</span><p class="small">A place to find a piece and see every store’s total for it. You browse here and buy from the store, on its own site. The store ships it and takes it back.</p><span class="small b" style="margin-top:8px">How we earn</span><p class="small">Stores pay us a commission when you buy. It never changes a price, the order of offers, or the Blue ribbon. It can place a piece higher in your feed, after how well the piece fits you.</p><span class="small b" style="margin-top:8px">What we keep</span><p class="small">Your sizes, wishlist, searches and orders, to run the app for you. Switch personalisation off under Account at any time. Delete your account and it is cleared.</p></div><p class="fine soft" style="margin-top:12px">Test wording. The finished app carries the full legal text.</p>');
   return vSubOld(name);
 }
 
@@ -2019,7 +2089,7 @@ function vSub(name) {
 function viewFor(route) {
   const d = D(), m = route.split('-'), name = m[0], a = m[1], b = m.slice(2).join('-');
   grow(d.U); growW(d.W);
-  if (!d.U.on) return vStart();
+  if (!d.U.on && name !== 'shared') return vStart();
   if (['home', 'brands', 'search', 'saved', 'best', 'alerts', 'list', 'guides', 'guide'].indexOf(name) >= 0) UI.v.from = route;
   if (name === 'piece' && PIECE[a]) { const s = d.U.seen, i = s.indexOf(a); if (i !== 0) { if (i > 0) s.splice(i, 1); s.unshift(a); if (s.length > 12) s.length = 12; } }
   switch (name) {
@@ -2048,6 +2118,7 @@ function viewFor(route) {
     case 'guide': return vGuide(a);
     case 'sizes': case 'see': case 'taste': case 'hidden': case 'rule': case 'orders': case 'money': case 'mail': case 'privacy': case 'searches': case 'faq': case 'contact': case 'terms': return vSub(name);
     case 'best': return vBest();
+    case 'shared': return vShared(m.slice(1).join('-'));
     case 'start': return vStart();
     default: return vHome();
   }
@@ -2066,6 +2137,16 @@ const FLOW_ACT = {
   },
   baseSize: function (ds) { const U = D().U, shoe = ds.k === 'shoe'; if (shoe) U.shoe = +ds.v; else U.cloth = ds.v; SIZE_CATS.forEach(function (c) { if ((c[1] === 'shoe') === shoe) delete U.sz[c[0]]; }); UI.v.size = {}; Store.commit(['shopper']); },
   pushSet: function (ds) { const U = D().U; U.push = ds.v === 'on'; UI.v.st = 'ready'; Store.commit(['shopper']); },
+  share: function (ds) {
+    const url = location.href.split('#')[0] + '#shared-' + ds.v, told = function () { say('Link copied. Whoever opens it sees these pieces at today’s lowest prices.'); show(true); }, plain = function () { say('Copy this link: ' + url); show(true); };
+    try { if (navigator.share) { navigator.share({ title: 'My ASTRAG wishlist', url: url }).catch(function () {}); return; } if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(told, plain); return; } } catch (e) {}
+    plain();
+  },
+  saveAll: function (ds) {
+    const S = D(), U = S.U; let n = 0; String(ds.v || '').split('.').forEach(function (id) { if (PIECE[id] && !savedOf(id)) { savePiece(S, id); n++; } });
+    if (n && !U.acct && !U.asked) { UI.v.cap = 'x'; UI.v.capVal = ''; }
+    say(n ? plural(n, 'piece') + ' saved. We’re watching ' + (n === 1 ? 'its price.' : 'their prices.') : 'Already on your wishlist.'); Store.commit(['shopper', 'trade']);
+  },
   qNext: function (ds) { const t = D().U.taste, i = +ds.v; if (t && t.ans && t.ans.indexOf(i) < 0) t.ans.push(i); Store.commit(['shopper']); },
   sizedOk: function () { D().U.sized = true; say('Sizes set. Stock and prices follow them.'); Store.commit(['shopper']); },
   capOpen: function (ds) { UI.v.cap = ds.v || 'x'; UI.v.capVal = ''; show(true); },
