@@ -1,0 +1,1 @@
+{"name": "ASTRAG", "short_name": "ASTRAG", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#EFF1F5", "theme_color": "#EFF1F5", "icons": [{"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]}
